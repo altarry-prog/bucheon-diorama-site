@@ -79,8 +79,8 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
 #share input{width:100%;font-size:13px;padding:6px;border:1px solid #d5e1e6;border-radius:8px}#share .qr{display:grid;place-items:center;margin:8px 0;min-height:180px}#share p{margin:4px 0;font-size:12px;color:#4a5f6a}
 #panelBtn{display:none;position:absolute;right:8px;top:8px;z-index:5;align-items:center;gap:6px;font-weight:600;background:#fff;box-shadow:0 4px 16px rgba(15,29,38,.16)}
 #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:rgba(15,29,38,.82);color:#fff;border-radius:16px;padding:12px 18px;font-size:15px;line-height:1.5;text-align:center;pointer-events:none;transition:opacity .5s}
-#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(180deg,rgba(236,239,242,.72),rgba(236,239,242,.92));backdrop-filter:blur(6px);padding:20px;transition:opacity .4s}
-#intro .box{max-width:620px;background:#fff;color:#0f1d26;border-radius:22px;padding:28px 28px 22px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:end center;background:linear-gradient(180deg,rgba(10,20,40,0) 35%,rgba(10,20,40,.55));padding:20px 20px max(28px,env(safe-area-inset-bottom));transition:opacity .4s}
+#intro .box{max-width:520px;width:100%;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#0f1d26;border-radius:22px;padding:28px 28px 22px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
 #intro h2{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0 0 6px}#intro .lead{font-size:16px;color:#3a4d58;margin:0 0 14px}
 #intro ul{font-size:15px;margin:0 0 14px}#intro li{border-bottom:1px solid #e6ecef;padding:7px 0}#intro li b{display:inline-block;min-width:6.5em}
 #intro .go{background:#0f1d26;color:#fff;font-size:17px;font-weight:700;padding:0 26px;min-height:50px;border-radius:25px}
@@ -525,10 +525,10 @@ pins.forEach(p=>{const l=p.userData.lib;addLabel(l.name.replace('부천시립','
 // ---------- 카메라 자리 ----------
 const views={전체:mobile?{t:[-200,0,500],d:14500,a:1.0}:{t:[-300,0,700],d:12300,a:1.12}};
 M.gu.forEach(g=>{let a=[1e9,1e9,-1e9,-1e9];g.rings.forEach(r=>r.forEach(([lng,lat])=>{const[x,y]=P(lng,lat);a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]}));views[g.name]={t:[(a[0]+a[2])/2,0,-(a[1]+a[3])/2],d:Math.max(a[2]-a[0],a[3]-a[1])*1.25,a:.9}});
-const sd=placed.find(l=>l.name.includes('상동도서관'));if(sd){const[x,y]=P(sd.lng,sd.lat);views['상동도서관']={t:[x,0,-y],d:900,a:.95};views['_tour']={t:[x,0,-y],d:mobile?(innerWidth<innerHeight?300:380):560,a:.88}}
+const sd=placed.find(l=>l.name.includes('상동도서관'));if(sd){const[x,y]=P(sd.lng,sd.lat);views['상동도서관']={t:[x,0,-y],d:900,a:.95};views['_tour']={t:[x,0,-y],d:mobile?(innerWidth<innerHeight?300:380):560,a:.88};if(document.getElementById('intro')&&!/lib=/.test(location.hash))setTimeout(()=>tour(true),300)}
 let anim=null;
 function showHint(){if(localStorage.getItem('dioHint'))return;const h=$('#hint');h.innerHTML=mobile?'한 손가락으로 끌면 지도 이동<br>두 손가락으로 벌리면 확대, 비틀면 회전':'왼쪽 버튼으로 끌면 지도 이동<br>오른쪽 버튼으로 끌면 회전, 휠로 확대';h.hidden=false;const off=()=>{h.style.opacity=0;setTimeout(()=>h.hidden=true,500);localStorage.setItem('dioHint','1');removeEventListener('pointerdown',off,true)};setTimeout(()=>addEventListener('pointerdown',off,true),300);setTimeout(off,7000)}
-function tour(){showHint();if(!views._tour)return;go('_tour');setTimeout(()=>{O.autoRotate=true;O.autoRotateSpeed=.35},1600);const stop=()=>{O.autoRotate=false;['pointerdown','wheel','keydown'].forEach(e=>removeEventListener(e,stop,true))};['pointerdown','wheel','keydown'].forEach(e=>addEventListener(e,stop,true))}
+function tour(quiet){if(!quiet)showHint();if(!views._tour)return;go('_tour');setTimeout(()=>{O.autoRotate=true;O.autoRotateSpeed=.35},1600);const stop=e=>{if(e&&e.target&&e.target.closest&&e.target.closest('#intro'))return;O.autoRotate=false;['pointerdown','wheel','keydown'].forEach(e=>removeEventListener(e,stop,true))};['pointerdown','wheel','keydown'].forEach(e=>addEventListener(e,stop,true))}
 function go(k,instant){const v=views[k];if(!v)return;const t=new THREE.Vector3(...v.t),pol=v.a,dir=new THREE.Vector3(Math.sin(pol)*.3,Math.cos(pol),Math.sin(pol)).normalize();
  const p=t.clone().add(dir.multiplyScalar(v.d*Math.max(1,1.1/C.aspect)));
  document.querySelectorAll('#btns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
@@ -587,7 +587,7 @@ function applyLayers(){if(!LAY.names)signs.forEach(m=>m.visible=false);
 $('#lay').addEventListener('change',e=>{const k=e.target.dataset.k;if(k)LAY[k]=e.target.checked});
 {const pb=$('#panelBtn'),tg=o=>{document.body.classList.toggle('panel',o);pb.setAttribute('aria-expanded',o)};pb.onclick=()=>tg(!document.body.classList.contains('panel'));$('#scrim').onclick=()=>tg(false);
  let sx=null;$('#side').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});$('#side').addEventListener('touchend',e=>{if(sx!=null&&e.changedTouches[0].clientX-sx>60)tg(false);sx=null},{passive:true})}
-{const it=$('#intro'),close=()=>{it.style.opacity=0;setTimeout(()=>it.remove(),400)};if(/lib=/.test(location.hash))it.remove();else{$('#introGo').onclick=()=>{close();tour()};$('#introGo').focus()}}
+{const it=$('#intro'),close=()=>{it.style.opacity=0;setTimeout(()=>it.remove(),400)};if(/lib=/.test(location.hash))it.remove();else{$('#introGo').onclick=()=>{close();showHint()};$('#introGo').focus()}}
 
 // ---------- 도시 자료 층(실제 자료, 「도시 자료 층」 스레드가 만든 places.json·population.json) ----------
 const PL={culture:['문화시설',0x8e5bd6,true],park:['공원',0x2bb673,false],art:['공공미술',0xe0784a,false],market:['전통시장',0xf2a93b,false],school:['학교',0x3b82d6,false],lifelong:['평생학습',0x14a3a3,false],sport:['체육시설',0xd6456e,false],stop:['버스 정류장',0x56626b,true],pop:['동별 인구 밀도',0xb35a00,false]};
