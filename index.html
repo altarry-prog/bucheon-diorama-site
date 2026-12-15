@@ -532,7 +532,7 @@ M.gu.forEach(g=>{let sx=0,sy=0,n=0;g.rings[0].forEach(([lng,lat])=>{const[x,y]=P
 pins.forEach(p=>{const l=p.userData.lib;addLabel(l.name.replace('부천시립','')+(p.userData.approx?' (대략)':''),new THREE.Vector3(),l.kind==='public'?'pub':'sm',p)});
 
 // ---------- 카메라 자리 ----------
-const views={전체:mobile?{t:[-200,0,500],d:14500,a:1.0}:{t:[-300,0,700],d:12300,a:1.12}};
+const views={전체:mobile?{t:[-200,0,500],d:13000,a:1.0}:{t:[-250,0,1000],d:10600,a:1.1}};
 M.gu.forEach(g=>{let a=[1e9,1e9,-1e9,-1e9];g.rings.forEach(r=>r.forEach(([lng,lat])=>{const[x,y]=P(lng,lat);a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]}));views[g.name]={t:[(a[0]+a[2])/2,0,-(a[1]+a[3])/2],d:Math.max(a[2]-a[0],a[3]-a[1])*1.25,a:.9}});
 const sd=placed.find(l=>l.name.includes('상동도서관'));if(sd){const[x,y]=P(sd.lng,sd.lat);views['상동도서관']={t:[x,0,-y],d:900,a:.95};views['_tour']={t:[x,0,-y],d:mobile?(innerWidth<innerHeight?300:380):560,a:.88};if(document.getElementById('intro')&&!/lib=/.test(location.hash))setTimeout(()=>tour(true),300)}
 let anim=null;
@@ -583,7 +583,7 @@ function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[s
  wallMat.emissiveIntensity=libWall.emissiveIntensity=Math.max(0,dark-.15)*6;
  if(G.lampMat){const n=Math.max(0,dark-.25)/.75;G.lampMat.emissiveIntensity=n*3;G.poolMat.opacity=n*.9;G.pool.visible=n>0}
  if(G.heroGlass){const n=Math.max(0,dark-.15);G.heroGlass.forEach(m=>m.emissiveIntensity=n*.55)}
- if(G.fairy){const n=Math.max(0,dark-.25)/.75;G.fairy.visible=n>0;const fc=G.fairy.geometry.attributes.position.count;G.fairy.geometry.setDrawRange(0,typeof qLevel!=='undefined'&&qLevel==='low'?fc/3|0:fc);G.fairy.material.opacity=n}if(G.libGlow){const n=Math.max(0,dark-.2)/.8;G.libGlow.visible=n>0;G.libGlow.material.opacity=n*.55}
+ if(G.fairy){const n=Math.max(0,dark-.25)/.75;G.fairy.visible=n>0;const fc=G.fairy.geometry.attributes.position.count;G.fairy.geometry.setDrawRange(0,typeof qLevel!=='undefined'&&qLevel==='low'?fc/3|0:fc);G.fairyN=n}if(G.libGlow){const n=Math.max(0,dark-.2)/.8;G.libGlow.visible=n>0;G.libGlow.material.opacity=n*.55}
  if(traffic.lights){const n=Math.max(0,dark-.25)/.75;traffic.night=n>0;traffic.beam.material.opacity=n*.75}if(G.roadMat){G.roadBase=[Math.max(0,dark-.3)*.03,Math.max(0,dark-.3)*.012];G.roadMat.emissiveIntensity=G.roadBase[0];G.roadMat2.emissiveIntensity=G.roadBase[1]}
  R.toneMappingExposure=1.0;if(typeof updateOpen==='function'&&signs.length)updateOpen();
  const hh=Math.floor(h)%24,mm=Math.round((h-Math.floor(h))*60);$('#tl').textContent=`${hh<12?'오전':'오후'} ${hh%12||12}시${mm?' '+mm+'분':''}`}
@@ -795,7 +795,7 @@ function frame(now){
  const yaw=Math.atan2(C.position.x-O.target.x,C.position.z-O.target.z),ss=Math.max(1,dist/1100);pins.forEach(p=>p.scale.setScalar(p.userData.lib===sel?1.25:1));signs.forEach(m=>{m.rotation.y=yaw;m.scale.setScalar(ss*(m.parent&&m.parent.userData.lib===sel?1.25:1));m.visible=m.userData.pub?dist<3200:dist<1500});
  // 밤에 멀리서 보면 길이 가로등 빛으로 금빛 선처럼(연출)
  if(G.roadBase&&G.roadMat){const k=(G.nightK||0)*Math.min(1,Math.max(0,(dist-1200)/4000));G.roadMat.emissiveIntensity=G.roadBase[0]+k*.55;G.roadMat2.emissiveIntensity=G.roadBase[1]+k*.3}
- applyLayers();applyPlaces(dist);applyLOD(dist);measure(now);
+ applyLayers();applyPlaces(dist);if(G.fairy&&G.fairyN){const f=Math.min(1,Math.max(0,1-(dist-2200)/2200));G.fairy.material.opacity=G.fairyN*f;G.fairy.visible=f>0}applyLOD(dist);measure(now);
  if(post&&QL[qLevel].post){const k=Math.min(1,Math.max(0,(dist-250)/1800));post.render(k)}else R.render(S,C);
  const w=cv.clientWidth,h=cv.clientHeight;
  labels.forEach(({e,v,cls,pin})=>{if(pin)pin.getWorldPosition(v).add(q3.set(0,6,0));const q=q3.copy(v).project(C);
