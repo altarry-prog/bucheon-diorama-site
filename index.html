@@ -111,7 +111,7 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
  <p class="lead">부천 도서관 97곳을 미니어처 도시에 세웠습니다.</p>
  <ul>
   <li>이름을 누르면 운영시간·프로그램</li>
-  <li>초록 이름판은 지금 문 연 곳</li>
+  <li>이름판 초록 점은 지금 문 연 곳</li>
   <li>지금 시각·계절 그대로 보여 줍니다</li>
  </ul>
  <button type="button" class="go" id="introGo">디오라마 들어가기</button>
@@ -145,9 +145,9 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
   <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 8px">화질 <select id="qual" style="font:inherit;font-size:14px;padding:4px 8px;border-radius:8px"><option value="auto">자동</option><option value="low">가볍게(느린 컴퓨터)</option><option value="mid">보통</option><option value="high">선명하게</option></select><small id="qualNow" style="color:var(--mute)"></small></label>
   <div id="cityLay" hidden><b class="sec">도시 자료(실제 자료)</b><div class="lay" id="lay2"></div><details class="srcs"><summary>도시 자료 출처</summary><div class="lg" id="lg2"></div></details></div>
   <div class="lg">
-   <span><i class="sw" style="background:#1f9d57"></i>이름 테두리 초록: 지금 운영 중(누리집 운영시간)</span>
-   <span><i class="sw" style="background:#7d8890"></i>회색: 지금 운영 안 함</span>
-   <span><i class="sw" style="background:#102a6e"></i>파랑: 공공, 운영시간 자료 없음</span><span><i class="sw" style="background:#78143c"></i>자주: 작은도서관</span>
+   <span><i class="sw" style="background:#1f9d57"></i>이름판 초록 점: 지금 운영 중(누리집 운영시간)</span>
+   <span><i class="sw" style="background:#9aa5ad"></i>회색 점: 지금 운영 안 함</span>
+   <span><i class="sw" style="background:#2b6cff"></i>파란 점: 공공, 운영시간 자료 없음</span><span><i class="sw" style="background:#d6336c"></i>분홍 점: 작은도서관</span>
    <span><i class="sw" style="background:#2fa35f"></i>경기 <i class="sw" style="background:#3b82d6"></i>인천 <i class="sw" style="background:#2f6fd6"></i>서울 <i class="sw" style="background:#e24a3b"></i>광역 버스</span>
   </div></details>
   <div class="stats" id="stats"></div>
@@ -492,10 +492,15 @@ const LAY={names:true,bus:true,car:true,ppl:true,tree:true,props:true};
 function updateOpen(){let n=0,t=0;signs.forEach(m=>{const l=m.userData.lib,o=l.sched?openNow(l):null;if(l.sched){t++;if(o)n++}const k=o===true?'open':o===false?'closed':'base';if(m.userData.state!==k){m.userData.state=k;m.material.map=m.userData.tex[k];m.material.needsUpdate=true}});
  const e=$('#open');if(e&&t){e.hidden=false;const hh=Math.floor(hour)%24;const mm=Math.floor((hour-Math.floor(hour))*60);e.innerHTML=`<i></i>${DOWK[dow]} ${hh}:${String(mm).padStart(2,'0')} · 문 연 도서관 ${n}/${t}`;e.title=`시립도서관 운영시간(누리집 ${signs.find(m=>m.userData.lib.sched).userData.lib.sched.asof} 기준, 공휴일 빼고)`}}
 const signs=[];function makeSign(l){const pub=l.kind==='public',t=l.name.replace('부천시립','').replace(/작은도서관$/,'작은도서관'),fs=pub?64:46;
- const cv2=document.createElement('canvas'),x=cv2.getContext('2d');x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;const w=Math.ceil(x.measureText(t).width)+fs*.9,h=Math.ceil(fs*1.5);cv2.width=w;cv2.height=h;
+ const cv2=document.createElement('canvas'),x=cv2.getContext('2d');x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;const w=Math.ceil(x.measureText(t).width)+fs*1.9,h=Math.ceil(fs*1.95);cv2.width=w;cv2.height=h;
  x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
- const mkT=col=>{x.clearRect(0,0,w,h);x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=fs*.22;x.strokeStyle=col;x.strokeText(t,w/2,h/2);x.fillStyle='#fff';x.fillText(t,w/2,h/2);const c2=document.createElement('canvas');c2.width=w;c2.height=h;c2.getContext('2d').drawImage(cv2,0,0);const T=new THREE.CanvasTexture(c2);T.encoding=THREE.sRGBEncoding;T.anisotropy=8;return T};
- const tex={base:mkT(pub?'rgba(16,42,110,.95)':'rgba(120,20,60,.92)'),open:mkT('rgba(22,128,68,.97)'),closed:mkT('rgba(110,120,128,.95)')},tx=tex.base;const H=pub?13:6.5,g=new THREE.PlaneGeometry(H*w/h,H);g.translate(0,H/2+2,0);
+ const mkT=col=>{x.clearRect(0,0,w,h);const ph=fs*1.45,r=ph/2,y0=fs*.12;
+  x.save();x.shadowColor='rgba(10,20,40,.35)';x.shadowBlur=fs*.18;x.shadowOffsetY=fs*.06;x.fillStyle='rgba(255,255,255,.96)';x.beginPath();x.roundRect?x.roundRect(fs*.12,y0,w-fs*.24,ph,r):x.rect(fs*.12,y0,w-fs*.24,ph);x.fill();
+  x.beginPath();x.moveTo(w/2-fs*.22,y0+ph-1);x.lineTo(w/2,y0+ph+fs*.3);x.lineTo(w/2+fs*.22,y0+ph-1);x.fill();x.restore();
+  x.fillStyle=col;x.beginPath();x.arc(fs*.12+r,y0+r,fs*.26,0,6.283);x.fill();
+  x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.textAlign='left';x.textBaseline='middle';x.fillStyle='#132230';x.fillText(t,fs*.12+r+fs*.42,y0+r+fs*.04);
+  const c2=document.createElement('canvas');c2.width=w;c2.height=h;c2.getContext('2d').drawImage(cv2,0,0);const T=new THREE.CanvasTexture(c2);T.encoding=THREE.sRGBEncoding;T.anisotropy=8;return T};
+ const tex={base:mkT(pub?'#2b6cff':'#d6336c'),open:mkT('#1f9d57'),closed:mkT('#9aa5ad')},tx=tex.base;const H=pub?24:12,g=new THREE.PlaneGeometry(H*w/h,H);g.translate(0,H/2+2,0);
  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));m.renderOrder=5;m.userData.pub=pub;m.userData.lib=l;m.userData.tex=tex;signs.push(m);return m}
 placed.forEach(l=>{const hm=(DATA.heroes||[]).find(m=>m.lib===l.id),[x,y]=hm?[hm.x,hm.y]:P(l.lng,l.lat);const g=new THREE.Group();const warn=/불일치|경계 밖|하나뿐/.test(l.check);
  const m=mats[l.kind];const a=new THREE.Mesh(pinG,m),b=new THREE.Mesh(headG,m);a.castShadow=b.castShadow=true;g.add(a,b);if(warn){const ring=new THREE.Mesh(ringG,mats.warn);g.add(ring)}
