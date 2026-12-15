@@ -614,12 +614,12 @@ async function loadPlaces(){let d=null;try{const r=await fetch('places.json');if
   grp.visible=false;world.add(grp);popMesh=grp;
   box.insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-k="pop"><i class="sw" style="width:12px;background:#f16913"></i>동별 인구 밀도</label>`);
   lg.insertAdjacentHTML('beforeend',`<span>동별 인구 밀도: ${esc(popData.source||'')} (진할수록 ㎢당 인구가 많음, 가장 진한 칸 약 ${num(Math.round(mx))}명/㎢)</span>`)}
- try{const r=await fetch('zoning.json');if(r.ok){const z=await r.json(),ZC={주거:0xf7d774,상업:0xf08a8a,공업:0xb39ddb,녹지:0x8fd18f,기타:0xd0d0d0},grp=new THREE.Group(),by={};
+ LAY.zone=false;box.insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-k="zone"><i class="sw" style="width:12px;background:linear-gradient(90deg,#f7d774,#f08a8a,#b39ddb,#8fd18f)"></i>용도지역</label>`);
+ lg.insertAdjacentHTML('beforeend',`<span id="zoneSrc">용도지역(노랑 주거·분홍 상업·보라 공업·초록 녹지)</span>`);
+ let zoneLoading=false;const loadZone=async()=>{if(zoneMesh||zoneLoading)return;zoneLoading=true;try{const r=await fetch('zoning.json');if(r.ok){const z=await r.json(),ZC={주거:0xf7d774,상업:0xf08a8a,공업:0xb39ddb,녹지:0x8fd18f,기타:0xd0d0d0},grp=new THREE.Group(),by={};
   z.areas.forEach(a=>{(by[a.c]=by[a.c]||[]).push(pts(a.p))});Object.entries(by).forEach(([c,rs])=>{const m=flatPoly(rs,26,ZC[c]||0xd0d0d0);m.material.transparent=true;m.material.opacity=.5;m.material.depthWrite=false;m.renderOrder=3;grp.add(m)});
-  grp.visible=false;world.add(grp);placeM.__zone=null;zoneMesh=grp;LAY.zone=false;
-  box.insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-k="zone"><i class="sw" style="width:12px;background:linear-gradient(90deg,#f7d774,#f08a8a,#b39ddb,#8fd18f)"></i>용도지역</label>`);
-  lg.insertAdjacentHTML('beforeend',`<span>용도지역(노랑 주거·분홍 상업·보라 공업·초록 녹지): ${esc(z.source||'')}. ${esc(z.note||'')}</span>`)}}catch(e){}
- box.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)LAY[k]=e.target.checked})}
+  grp.visible=!!LAY.zone;world.add(grp);zoneMesh=grp;const zs=document.getElementById('zoneSrc');if(zs)zs.textContent=`용도지역(노랑 주거·분홍 상업·보라 공업·초록 녹지): ${z.source||''}. ${z.note||''}`}}catch(e){}zoneLoading=false};
+ box.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)LAY[k]=e.target.checked;if(k==='zone'&&e.target.checked)loadZone()})}
 function applyPlaces(dist){Object.entries(placeM).forEach(([k,m])=>{if(!m)return;m.visible=!!LAY[k]&&(k==='stop'?dist<2600:dist<7000);const s=k==='stop'?1:Math.max(1,dist/1400);if(m.userData.sc!==s){m.userData.sc=s;const o=new THREE.Object3D();m.userData.list.forEach((q,i)=>{o.position.set(q.x,0,-q.y);o.rotation.y=(i*2.4)%6.28;o.scale.setScalar(s);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true}});if(popMesh)popMesh.visible=!!LAY.pop;if(zoneMesh)zoneMesh.visible=!!LAY.zone}
 function pickPlace(nx,ny,r){let best=null,bd=.03;const v=new THREE.Vector3();Object.entries(placeM).forEach(([k,m])=>{if(!m.visible)return;m.userData.list.forEach(q=>{v.set(q.x,8,-q.y).project(C);if(v.z>1)return;const d=Math.hypot(v.x-nx,(v.y-ny)*r.height/r.width);if(d<bd){bd=d;best=[k,q]}})});return best}
 function showPlace(k,q){const c=$('#card');c.style.display='block';sel=null;const F=[['종류',q.kind||PL[k][0]],['공립·사립',q.public],['면적',q.area?num(q.area)+' ㎡':null],['한 해 이용자',q.visitors?num(q.visitors)+' 명'+(q.year?` (${q.year})`:''):null],['정류장 번호',q.no],['지나는 노선',q.routes?q.routes.join(', '):null],['위치 잡은 방법',{건물:'건물 윤곽과 맞춤',주소검색:'주소 검색',건물이름:'건물 이름',OSM:'OpenStreetMap'}[q.how]||q.how]].filter(r=>r[1]);
