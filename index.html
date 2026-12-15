@@ -291,7 +291,7 @@ function buildTraffic(c){
   const g=boxes([[.3,.5,.7,2.3,.95,.6],[.3,.5,.7,2.3,.95,-.6],[.3,.45,.6,-2.3,1.0,.6],[.3,.45,.6,-2.3,1.0,-.6]]),pa=g.attributes.position,cc=[];for(let i=0;i<pa.count;i++){const f=pa.getX(i)>0;cc.push(f?1:1,f?.96:.12,f?.82:.1)}g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));
   traffic.lights=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),N);traffic.lights.instanceMatrix.setUsage(THREE.DynamicDrawUsage);traffic.lights.visible=false;traffic.lights.frustumCulled=false;world.add(traffic.lights);
   const cv3=document.createElement('canvas');cv3.width=64;cv3.height=64;const x3=cv3.getContext('2d'),gr=x3.createRadialGradient(20,32,2,24,32,34);gr.addColorStop(0,'rgba(255,236,190,.9)');gr.addColorStop(1,'rgba(255,236,190,0)');x3.fillStyle=gr;x3.fillRect(0,0,64,64);
-  const bg=new THREE.PlaneGeometry(16,7);bg.rotateX(-Math.PI/2);bg.translate(10,1.2,0);traffic.beam=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv3),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:.0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8}),N);traffic.beam.instanceMatrix.setUsage(THREE.DynamicDrawUsage);traffic.beam.visible=false;traffic.beam.frustumCulled=false;world.add(traffic.beam)}
+  const bg=new THREE.PlaneGeometry(12,5);bg.rotateX(-Math.PI/2);bg.translate(8,1.2,0);traffic.beam=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv3),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:.0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8}),N);traffic.beam.instanceMatrix.setUsage(THREE.DynamicDrawUsage);traffic.beam.visible=false;traffic.beam.frustumCulled=false;world.add(traffic.beam)}
  const add=(bus)=>{const rd=pick();return{rd,s:r()*rd.len,dir:r()<.5?1:-1,v:(bus?7:9)+r()*(bus?3:7),bus,off:rd.w*(bus?.36:(.12+r()*.24)),seg:0}};
  for(let i=0;i<N;i++)traffic.cars.push(add(false));for(let i=0;i<NB;i++)traffic.cars.push(add(true))}
 // ---------- 노선 버스(OSM 노선·번호·정류장은 실제, 버스 위치·움직임은 연출)와 도서관으로 걸어가는 사람(연출) ----------
@@ -584,7 +584,7 @@ function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[s
  if(G.lampMat){const n=Math.max(0,dark-.25)/.75;G.lampMat.emissiveIntensity=n*3;G.poolMat.opacity=n*.9;G.pool.visible=n>0}
  if(G.heroGlass){const n=Math.max(0,dark-.15);G.heroGlass.forEach(m=>m.emissiveIntensity=n*.55)}
  if(G.fairy){const n=Math.max(0,dark-.25)/.75;G.fairy.visible=n>0;const fc=G.fairy.geometry.attributes.position.count;G.fairy.geometry.setDrawRange(0,typeof qLevel!=='undefined'&&qLevel==='low'?fc/3|0:fc);G.fairy.material.opacity=n}if(G.libGlow){const n=Math.max(0,dark-.2)/.8;G.libGlow.visible=n>0;G.libGlow.material.opacity=n*.55}
- if(traffic.lights){const n=Math.max(0,dark-.25)/.75;traffic.night=n>0;traffic.beam.material.opacity=n}if(G.roadMat){G.roadBase=[Math.max(0,dark-.3)*.03,Math.max(0,dark-.3)*.012];G.roadMat.emissiveIntensity=G.roadBase[0];G.roadMat2.emissiveIntensity=G.roadBase[1]}
+ if(traffic.lights){const n=Math.max(0,dark-.25)/.75;traffic.night=n>0;traffic.beam.material.opacity=n*.75}if(G.roadMat){G.roadBase=[Math.max(0,dark-.3)*.03,Math.max(0,dark-.3)*.012];G.roadMat.emissiveIntensity=G.roadBase[0];G.roadMat2.emissiveIntensity=G.roadBase[1]}
  R.toneMappingExposure=1.0;if(typeof updateOpen==='function'&&signs.length)updateOpen();
  const hh=Math.floor(h)%24,mm=Math.round((h-Math.floor(h))*60);$('#tl').textContent=`${hh<12?'오전':'오후'} ${hh%12||12}시${mm?' '+mm+'분':''}`}
 
@@ -778,7 +778,7 @@ const v3=new THREE.Vector3(),q3=new THREE.Vector3();
 // 겨울 눈 내림(연출): 보는 곳 둘레 상자 안에서 눈송이가 내려 다시 위로
 const snow=(()=>{const n=mobile?3000:8000,pos=new Float32Array(n*3),sp=new Float32Array(n),r=rng(33);for(let i=0;i<n;i++){pos[i*3]=r()-.5;pos[i*3+1]=r();pos[i*3+2]=r()-.5;sp[i]=.6+r()*.8}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const cv=document.createElement('canvas');cv.width=cv.height=32;const x=cv.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.5,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
- const m=new THREE.Points(g,new THREE.PointsMaterial({size:2.2,map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.9}));m.frustumCulled=false;m.visible=false;S.add(m);let last=0;
+ const m=new THREE.Points(g,new THREE.PointsMaterial({size:1.8,map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.9}));m.frustumCulled=false;m.visible=false;S.add(m);let last=0;
  return(now,dist)=>{const on=season==='겨울'&&dist<2600&&LAY.tree!==false;m.visible=on;if(!on)return;g.setDrawRange(0,typeof qLevel!=='undefined'&&qLevel==='low'?n/3|0:n);const dt=Math.min(.1,(now-last)/1000||0);last=now;const B=Math.max(500,dist*1.3),H=Math.max(260,dist*.7);
   for(let i=0;i<n;i++){let y=pos[i*3+1]-dt*sp[i]*.09;if(y<0)y+=1;pos[i*3+1]=y;pos[i*3]+=Math.sin(now*.0007+i)*.00015}g.attributes.position.needsUpdate=true;m.position.set(O.target.x,0,O.target.z);m.scale.set(B,H,B);m.material.size=4.5*Math.max(1,dist/600)}})();
 function frame(now){
