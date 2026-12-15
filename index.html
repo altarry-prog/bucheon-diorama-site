@@ -206,7 +206,7 @@ const SEASON={
  봄:{ground:0xc6d0b0,grass:0x8cc75a,park:0x7db35e,forest:0x5d9650,farm:0xb0c878,leaf:[0x5fb84a,0xf29bc0,0xf7b8d2,0x4fa63f,0xfbd0e2,0x3f9a3a],roof:null,snow:0},
  여름:{ground:0xbfcca6,grass:0x7cbb55,park:0x72a856,forest:0x538b4a,farm:0x98bd60,leaf:[0x57a84a,0x469a40,0x6bb552,0x7fc15a,0x3f8f3c],roof:null,snow:0},
  가을:{ground:0xd2ccb6,grass:0x9ea457,park:0x8f9a4c,forest:0x6f6a32,farm:0xb9a663,leaf:[0xe08a2e,0xc9472e,0xe6b33c,0xb85f2a,0x9fa24a],roof:null,snow:0},
- 겨울:{ground:0xe9edf0,grass:0xdfe6ea,park:0xdde5e9,forest:0xc6d0d4,farm:0xe6ebee,leaf:[0x8a7a66,0x7d6e5c,0xf4f7f9,0x4d7d5c,0x5f8f68,0xf4f7f9],roof:0xeef3f6,snow:1}
+ 겨울:{ground:0xe9edf0,grass:0xdfe6ea,park:0xdde5e9,forest:0xdde5e8,farm:0xe6ebee,leaf:[0x8a7a66,0x7d6e5c,0xf4f7f9,0x4d7d5c,0x5f8f68,0xf4f7f9],roof:0xeef3f6,snow:1}
 };
 const nowKST=()=>{const f=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',hour12:false,month:'numeric',hour:'numeric',minute:'numeric',weekday:'short'}).formatToParts(new Date()),g=k=>f.find(x=>x.type===k).value;return{m:+g('month'),h:(+g('hour'))%24+(+g('minute'))/60,d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday'))}};
 const seasonOf=m=>m>=3&&m<=5?'봄':m<=8&&m>=6?'여름':m>=9&&m<=11?'가을':'겨울';
@@ -565,6 +565,7 @@ function applySeason(){const s=SEASON[season];const ph=photo&&aerialOK;
  G.green.forEach(m=>{if(s[m.userData.k]!=null)m.material.color.setHex(s[m.userData.k]);else if(m.userData.k==='school')m.material.color.setHex(s.snow?0xe9edef:0xd9c7a4)});
  if(G.water)G.water.material.color.setHex(s.snow?0x9cc3d9:0x3d8fc6);
  G.roofs.forEach(g=>{const c=g.attributes.color;if(s.roof){for(let i=0;i<c.count;i++)c.setXYZ(i,.93,.95,.97)}else c.array.set(g.userData.base);c.needsUpdate=true});
+ if(trees&&trees.blob)trees.blob.material.opacity=s.snow?.5:1;
  if(trees){const col=new THREE.Color(),r=rng(3),sc=s.snow?.6:1,mx=new THREE.Object3D();
   trees.tp.forEach((t,i)=>{let k=(r()*s.leaf.length)|0;if(season==='봄')k=t[3]<.45?[1,2,4][(t[3]*60|0)%3]:[0,3,5][(t[3]*70|0)%3];col.setHex(s.leaf[k]);trees.crown.setColorAt(i,col);
    mx.position.set(t[0],0,-t[1]);mx.rotation.y=t[3]*6.28;mx.scale.set(t[2]*sc,t[2]*(s.snow?.8:1),t[2]*sc);mx.updateMatrix();trees.crown.setMatrixAt(i,mx.matrix)});
