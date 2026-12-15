@@ -689,9 +689,9 @@ function show(l,quiet){const c=$('#card');c.style.display='block';sel=l;const td
  pins.forEach(p=>{const on=p.userData.lib===l;p.userData.parts.forEach(m=>m.material=on?mats.sel:p.userData.mat)});
  const h=Math.floor(hour)%24,isOpen=openNow(l);
  const rows=[['종류',l.kind==='public'?'공공도서관':'작은도서관'],['구·동',[l.gu,l.dong].filter(Boolean).join(' ')||'미확인'],['주소',l.address||'미확인'],['개관',l.opened||'미확인'],
-  ['설립·운영',[l.founder,l.operation,l.branch].filter(Boolean).join(' · ')||'미확인'],['운영시간',(l.hours_text||'미확인')+(l.hours_src?` (${l.hours_src})`:'')],['쉬는 날',l.closed||'미확인'],
+  ['설립·운영',[l.founder,l.operation,l.branch].filter(Boolean).join(' · ')||'미확인'],['운영시간',l.hours_text||'미확인'],['쉬는 날',l.closed||'미확인'],
   ['연면적',l.area_m2!=null?num(l.area_m2)+' ㎡':'미확인'],['좌석',num(l.seats)],...(l.kind==='small'?[['보유 도서',l.books!=null?num(l.books)+' 권':'미확인']]:[['한 해 방문',l.visitors!=null?num(l.visitors)+' 명':'미확인']]),
-  ['정보 출처',l.info_source],['위치',l.coord_source||(l.approx?'대략 — '+l.approx.how:'없음')]];
+  ['정보 출처',[l.info_source,l.hours_src&&('운영시간: '+l.hours_src)].filter(Boolean).join(' / ')],['위치',l.coord_source||(l.approx?'대략 — '+l.approx.how:'없음')]];
  let hourly='';if(l.hourly){const mx=Math.max(...l.hourly,1);hourly=`<h4 style="margin:10px 0 0">시간대별 추정 이용자 <span class="src">${esc(l.flow||'')}</span></h4>
   <div class="bars" aria-label="시간대별 막대">${l.hourly.map((v,i)=>`<i class="${i===h?'on':''}" style="height:${(v/mx*100).toFixed(0)}%" title="${i}시 약 ${Math.round(v)}명"></i>`).join('')}</div><div class="axis"><span>0시</span><span>12시</span><span>23시</span></div>
   <p class="src">지금(${h}시) 약 ${num(Math.round(l.hourly[h]||0))}명 · 하루 평균 ${num(Math.round(l.daily||0))}명. 모양은 ${esc(l.shape_src||'')}, 크기는 국가도서관통계 2025 방문자 ÷ 개관일수로 낸 추정입니다.</p>`}
