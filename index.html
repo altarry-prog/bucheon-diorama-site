@@ -550,9 +550,9 @@ function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[s
  sun.userData.dir=new THREE.Vector3(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)*.8+.2).normalize();
  const se=Math.sin(Math.max(el,0)),low=Math.max(0,1-se*3.2),dark=day?Math.max(0,1-se*6):1;
  sun.intensity=day?1.3*Math.min(1,se*4):0;sun.color.copy(lerpC(0xfff3e0,0xff9a52,low));
- hemi.intensity=.08+.42*(1-dark);hemi.color.copy(lerpC(0xf4f8ff,0x31446b,dark));hemi.groundColor.copy(lerpC(0x9a907e,0x141820,dark));
- moon.intensity=dark*.22;
- const sky=lerpC(0xe6e7e9,0xf2b58a,day?low:0).lerp(new THREE.Color(0x0d1b30),dark);if(season==='겨울')sky.lerp(new THREE.Color(0xe3eaee),.35*(1-dark));
+ G.nightK=Math.max(0,dark-.2)/.8;hemi.intensity=.2+.3*(1-dark);hemi.color.copy(lerpC(0xf4f8ff,0x5a6fb0,dark));hemi.groundColor.copy(lerpC(0x9a907e,0x141820,dark));
+ moon.intensity=dark*.35;
+ const sky=lerpC(0xe6e7e9,0xf2b58a,day?low:0).lerp(new THREE.Color(0x121c44),dark);if(season==='겨울')sky.lerp(new THREE.Color(0xe3eaee),.35*(1-dark));
  const skyS=sky.clone().convertLinearToSRGB();S.background=skyS;S.fog.color.copy(sky);$('#stage').style.background='#'+skyS.getHexString();
  wallMat.emissiveIntensity=libWall.emissiveIntensity=Math.max(0,dark-.15)*6;
  if(G.lampMat){const n=Math.max(0,dark-.25)/.75;G.lampMat.emissiveIntensity=n*3;G.poolMat.opacity=n*.9;G.pool.visible=n>0}
@@ -603,7 +603,13 @@ function showPlace(k,q){const c=$('#card');c.style.display='block';sel=null;cons
  $('#cardX').onclick=()=>{c.style.display='none'}}
 
 // ---------- 편한 줌: 마우스가 가리키는 곳으로 확대, 부드럽게 감속, +/− 단추 ----------
-O.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};O.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};if(THREE.TOUCH.DOLLY_ROTATE&&mobile)O.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE};
+O.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};O.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
+// 두 손가락 비틀기 → 판 돌리기(지도 앱처럼)
+{let tw=null;const ang=t=>Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX),my=t=>(t[0].clientY+t[1].clientY)/2;
+ cv.addEventListener('touchstart',e=>{if(e.touches.length===2)tw={a:ang(e.touches),y:my(e.touches)}},{passive:true});
+ cv.addEventListener('touchmove',e=>{if(!tw||e.touches.length!==2)return;const a=ang(e.touches);let d=a-tw.a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;tw.a=a;
+  const off=C.position.clone().sub(O.target),sp=new THREE.Spherical().setFromVector3(off);sp.theta-=d;off.setFromSpherical(sp);C.position.copy(O.target).add(off);C.lookAt(O.target)},{passive:true});
+ cv.addEventListener('touchend',e=>{if(e.touches.length<2)tw=null},{passive:true})}
 O.zoomSpeed=1.2;O.rotateSpeed=.6;O.panSpeed=.9;
 let zoomGoal=null;const ZP=new THREE.Plane(new THREE.Vector3(0,1,0),0),ZR=new THREE.Raycaster(),ZV=new THREE.Vector3();
 function zoomAt(f,cx,cy){const r=cv.getBoundingClientRect(),nx=cx==null?0:(cx-r.left)/r.width*2-1,ny=cy==null?0:-(cy-r.top)/r.height*2+1;ZR.setFromCamera({x:nx,y:ny},C);
@@ -717,20 +723,29 @@ const post=(()=>{try{
   return R.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?Object.assign(new THREE.WebGLMultisampleRenderTarget(1,1,o),{samples:4}):new THREE.WebGLRenderTarget(1,1,o)};
  const a=mk(),b=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
  const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
- const mat=new THREE.ShaderMaterial({uniforms:{t:{value:null},dir:{value:new THREE.Vector2()},amt:{value:0},grade:{value:0}},depthTest:false,depthWrite:false,toneMapped:false,
+ const mat=new THREE.ShaderMaterial({uniforms:{t:{value:null},bl:{value:null},bs:{value:0},dir:{value:new THREE.Vector2()},amt:{value:0},grade:{value:0}},depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D t;uniform vec2 dir;uniform float amt,grade;varying vec2 u;
+  fragmentShader:`uniform sampler2D t,bl;uniform vec2 dir;uniform float amt,grade,bs;varying vec2 u;
    void main(){float f=smoothstep(.10,.46,abs(u.y-.52));float r=f*amt;vec4 c=texture2D(t,u)*.1964825;
     c+=(texture2D(t,u+dir*r)+texture2D(t,u-dir*r))*.2969069;c+=(texture2D(t,u+dir*r*2.)+texture2D(t,u-dir*r*2.))*.0944703;
     c+=(texture2D(t,u+dir*r*3.)+texture2D(t,u-dir*r*3.))*.0103813;
-    if(grade>0.){float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,1.22);c.rgb=(c.rgb-.5)*1.08+.5;float vg=smoothstep(.98,.38,length((u-.5)*vec2(1.,.85))*1.25);c.rgb*=mix(.84,1.,vg);}
+    if(grade>0.){float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,1.22);c.rgb=(c.rgb-.5)*1.08+.5;float vg=smoothstep(.98,.38,length((u-.5)*vec2(1.,.85))*1.25);c.rgb*=mix(.84,1.,vg);if(bs>0.){vec3 g=texture2D(bl,u).rgb;c.rgb=1.-(1.-c.rgb)*(1.-g*bs);}}
     gl_FragColor=vec4(c.rgb,1.);}`});
- qs.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat));
+ const bm=new THREE.ShaderMaterial({uniforms:{t:{value:null},dir:{value:new THREE.Vector2()},th:{value:0}},depthTest:false,depthWrite:false,toneMapped:false,
+  vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D t;uniform vec2 dir;uniform float th;varying vec2 u;
+   vec3 s(vec2 p){vec3 c=texture2D(t,p).rgb;if(th>0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(th,th+.25,l);}return c;}
+   void main(){vec3 c=s(u)*.227;c+=(s(u+dir*1.385)+s(u-dir*1.385))*.316;c+=(s(u+dir*3.231)+s(u-dir*3.231))*.07;gl_FragColor=vec4(c,1.);}`});
+ const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);qs.add(quad);
+ const bc=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}),bd=bc.clone();
+ const bloom=()=>{quad.material=bm;bm.uniforms.t.value=a.texture;bm.uniforms.th.value=.55;bm.uniforms.dir.value.set(2/sz.x,0);R.setRenderTarget(bc);R.render(qs,qc);
+  for(let i=0;i<3;i++){bm.uniforms.th.value=0;bm.uniforms.t.value=bc.texture;bm.uniforms.dir.value.set(0,(4+i*3)/sz.y);R.setRenderTarget(bd);R.render(qs,qc);bm.uniforms.t.value=bd.texture;bm.uniforms.dir.value.set((4+i*3)/sz.x,0);R.setRenderTarget(bc);R.render(qs,qc)}
+  quad.material=mat};
  const sz=new THREE.Vector2();
- return{size(){R.getDrawingBufferSize(sz);a.setSize(sz.x,sz.y);b.setSize(sz.x,sz.y)},
-  render(k){const px=(mobile?1.4:2.0)*k*R.getPixelRatio();R.setRenderTarget(a);R.render(S,C);
+ return{size(){R.getDrawingBufferSize(sz);a.setSize(sz.x,sz.y);b.setSize(sz.x,sz.y);bc.setSize(Math.max(1,sz.x>>2),Math.max(1,sz.y>>2));bd.setSize(Math.max(1,sz.x>>2),Math.max(1,sz.y>>2))},
+  render(k){const px=(mobile?1.4:2.0)*k*R.getPixelRatio();R.setRenderTarget(a);R.render(S,C);const nb=G.nightK||0;if(nb>.02)bloom();mat.uniforms.bl.value=bc.texture;mat.uniforms.bs.value=0;
    mat.uniforms.t.value=a.texture;mat.uniforms.dir.value.set(1/sz.x,0);mat.uniforms.amt.value=px;mat.uniforms.grade.value=0;R.setRenderTarget(b);R.render(qs,qc);
-   mat.uniforms.t.value=b.texture;mat.uniforms.dir.value.set(0,1/sz.y);mat.uniforms.grade.value=1;R.setRenderTarget(null);R.render(qs,qc)}}}catch(e){console.warn(e);return null}})();
+   mat.uniforms.t.value=b.texture;mat.uniforms.dir.value.set(0,1/sz.y);mat.uniforms.grade.value=1;mat.uniforms.bs.value=nb>.02?nb*1.45:0;R.setRenderTarget(null);R.render(qs,qc)}}}catch(e){console.warn(e);return null}})();
 let started=false;const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);if(post)post.size();C.aspect=w/h;C.updateProjectionMatrix();if(!started){started=true;go('전체',true)}});ro.observe(cv);
 const v3=new THREE.Vector3(),q3=new THREE.Vector3();
 function frame(now){
