@@ -305,8 +305,8 @@ async function loadBus(){try{const res=await fetch('bus.json');if(!res.ok)return
  const cap=mobile?160:520;for(let i=list.length-1;i>0;i--){const j=(r()*(i+1))|0;[list[i],list[j]]=[list[j],list[i]]}list.length=Math.min(list.length,cap);
  const busG=boxes([[11.5,2.9,2.5,0,1.85,0]]),m=new THREE.InstancedMesh(busG,new THREE.MeshStandardMaterial({roughness:.45,metalness:.1}),list.length),col=new THREE.Color();
  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);list.forEach((c,i)=>m.setColorAt(i,col.setHex(BUSC[c.rt.net]||0x2fa35f)));m.castShadow=true;world.add(m);traffic.bus=m;
- const tex={},lab=t=>{if(tex[t])return tex[t];const cv2=document.createElement('canvas');cv2.width=128;cv2.height=56;const x=cv2.getContext('2d');x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.roundRect?x.roundRect(4,4,120,48,14):x.rect(4,4,120,48);x.fill();
-  x.fillStyle='#14202c';x.font='bold 32px "Noto Sans KR",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,30);const tx=new THREE.CanvasTexture(cv2);tx.encoding=THREE.sRGBEncoding;return tex[t]=tx};
+ const tex={},lab=t=>{if(tex[t])return tex[t];const cv2=document.createElement('canvas');cv2.width=128;cv2.height=56;const x=cv2.getContext('2d');x.fillStyle='#1f6f43';x.beginPath();x.roundRect?x.roundRect(4,4,120,48,14):x.rect(4,4,120,48);x.fill();
+  x.fillStyle='#ffffff';x.font='bold 32px "Noto Sans KR",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,30);const tx=new THREE.CanvasTexture(cv2);tx.encoding=THREE.sRGBEncoding;return tex[t]=tx};
  list.forEach(c=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:lab(c.rt.ref),depthWrite:false,toneMapped:false}));sp.scale.set(13,5.7,1);sp.visible=false;world.add(sp);c.label=sp;traffic.cars.push(c)});
  const wG=boxes([[1.1,3.4,1.1,0,1.7,0]]);walkMesh=new THREE.InstancedMesh(wG,new THREE.MeshStandardMaterial({roughness:.6}),mobile?200:600);walkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);walkMesh.count=0;walkMesh.castShadow=true;world.add(walkMesh);
  G.bus={routes:routes.length,buses:list.length};honest(lastCity)}
@@ -335,7 +335,7 @@ function moveTraffic(now,dist){if(!traffic.mesh)return;const dt=Math.min(.1,(now
  let ci=0,bi=0;const near=dist<3200;moveWalkers(dt,show);traffic.cars.forEach((c,k)=>{if(c.rt)busStep(c,dt);else{c.s+=c.v*dt*c.dir*1.6;if(c.s>c.rd.len)c.s-=c.rd.len;if(c.s<0)c.s+=c.rd.len}const q=carPose(c);if(c.label){c.label.visible=near;if(near)c.label.position.set(q.x,8.5,-q.y)}
   TQ.setFromAxisAngle(UP,q.ang);TM.compose(TV.set(q.x,.6,-q.y),TQ,TS);if(c.bus){if(traffic.bl&&traffic.bl.visible&&bi<traffic.blN)traffic.bl.setMatrixAt(bi,TM);traffic.bus.setMatrixAt(bi++,TM)}else{if(traffic.lights.visible){traffic.lights.setMatrixAt(ci,TM);traffic.beam.setMatrixAt(ci,TM)}traffic.mesh.setMatrixAt(ci++,TM)}c.pose=q});
  traffic.mesh.instanceMatrix.needsUpdate=traffic.bus.instanceMatrix.needsUpdate=true;if(traffic.lights.visible)traffic.lights.instanceMatrix.needsUpdate=traffic.beam.instanceMatrix.needsUpdate=true;if(traffic.bl&&traffic.bl.visible)traffic.bl.instanceMatrix.needsUpdate=true;
- if(follow!=null){const c=traffic.cars[follow],q=c.pose;if(q){const back=new THREE.Vector3(-Math.cos(q.ang)*90,55,Math.sin(q.ang)*90);
+ if(follow!=null){const c=traffic.cars[follow],q=c.pose;if(q){const back=new THREE.Vector3(-Math.cos(q.ang)*140,60,Math.sin(q.ang)*140);
   O.target.lerp(TV.set(q.x,4,-q.y),.2);C.position.lerp(TV.set(q.x,4,-q.y).add(back),.12)}}}
 const LINEM=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
 const rd_len=p=>{let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return s};
