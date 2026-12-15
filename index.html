@@ -282,6 +282,11 @@ function buildTraffic(c){
  const carG=boxes([[4.4,1.1,1.9,0,.85,0],[2.3,.85,1.7,-.3,1.8,0]]),busG=boxes([[11.5,2.9,2.5,0,1.85,0]]);
  const mk=(g,n,cols)=>{const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.45,metalness:.1}),n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);const col=new THREE.Color();for(let i=0;i<n;i++){col.setHex(cols[(r()*cols.length)|0]);m.setColorAt(i,col)}m.castShadow=true;world.add(m);return m};
  traffic.mesh=mk(carG,N,[0xf4f4f2,0xf4f4f2,0xc9ccd0,0x2a2d33,0xd8463c,0x2f6fd6,0xe9e2d0]);traffic.bus=mk(busG,NB,[0x2f6fd6,0x2bb673,0xf2c12e,0xe24a3b]);
+ {// 밤 차 불빛(연출): 앞 흰빛·뒤 빨간빛과 앞쪽 바닥 빛
+  const g=boxes([[.3,.5,.7,2.3,.95,.6],[.3,.5,.7,2.3,.95,-.6],[.3,.45,.6,-2.3,1.0,.6],[.3,.45,.6,-2.3,1.0,-.6]]),pa=g.attributes.position,cc=[];for(let i=0;i<pa.count;i++){const f=pa.getX(i)>0;cc.push(f?1:1,f?.96:.12,f?.82:.1)}g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));
+  traffic.lights=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),N);traffic.lights.instanceMatrix.setUsage(THREE.DynamicDrawUsage);traffic.lights.visible=false;world.add(traffic.lights);
+  const cv3=document.createElement('canvas');cv3.width=64;cv3.height=64;const x3=cv3.getContext('2d'),gr=x3.createRadialGradient(20,32,2,24,32,34);gr.addColorStop(0,'rgba(255,236,190,.9)');gr.addColorStop(1,'rgba(255,236,190,0)');x3.fillStyle=gr;x3.fillRect(0,0,64,64);
+  const bg=new THREE.PlaneGeometry(16,7);bg.rotateX(-Math.PI/2);bg.translate(10,-.45,0);traffic.beam=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv3),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:.0}),N);traffic.beam.instanceMatrix.setUsage(THREE.DynamicDrawUsage);traffic.beam.visible=false;world.add(traffic.beam)}
  const add=(bus)=>{const rd=pick();return{rd,s:r()*rd.len,dir:r()<.5?1:-1,v:(bus?7:9)+r()*(bus?3:7),bus,off:rd.w*(bus?.36:(.12+r()*.24)),seg:0}};
  for(let i=0;i<N;i++)traffic.cars.push(add(false));for(let i=0;i<NB;i++)traffic.cars.push(add(true))}
 // ---------- 노선 버스(OSM 노선·번호·정류장은 실제, 버스 위치·움직임은 연출)와 도서관으로 걸어가는 사람(연출) ----------
@@ -318,10 +323,10 @@ function carPose(c){const rd=c.rd;let i=c.seg;while(i<rd.cum.length-2&&rd.cum[i+
  const a=rd.p[i],b=rd.p[i+1],l=(rd.cum[i+1]-rd.cum[i])||1,t=(c.s-rd.cum[i])/l,dx=(b[0]-a[0])/l,dy=(b[1]-a[1])/l;
  const x=a[0]+(b[0]-a[0])*t-dy*c.off*c.dir,y=a[1]+(b[1]-a[1])*t+dx*c.off*c.dir;return{x,y,ang:Math.atan2(dy*c.dir,dx*c.dir)}}
 function moveTraffic(now,dist){if(!traffic.mesh)return;const dt=Math.min(.1,(now-lastT)/1000||0);lastT=now;
- const show=dist<7000;traffic.mesh.visible=traffic.bus.visible=show;if(!show&&follow==null){traffic.cars.forEach(c=>{if(c.label)c.label.visible=false});if(walkMesh)walkMesh.visible=false;return}
+ const show=dist<7000;traffic.mesh.visible=traffic.bus.visible=show;if(traffic.lights){traffic.lights.visible=traffic.beam.visible=show&&!!traffic.night;traffic.lights.count=traffic.beam.count=traffic.mesh.count}if(!show&&follow==null){traffic.cars.forEach(c=>{if(c.label)c.label.visible=false});if(walkMesh)walkMesh.visible=false;return}
  let ci=0,bi=0;const near=dist<3200;moveWalkers(dt,show);traffic.cars.forEach((c,k)=>{if(c.rt)busStep(c,dt);else{c.s+=c.v*dt*c.dir*1.6;if(c.s>c.rd.len)c.s-=c.rd.len;if(c.s<0)c.s+=c.rd.len}const q=carPose(c);if(c.label){c.label.visible=near;if(near)c.label.position.set(q.x,8.5,-q.y)}
-  TQ.setFromAxisAngle(UP,q.ang);TM.compose(TV.set(q.x,.6,-q.y),TQ,TS);if(c.bus)traffic.bus.setMatrixAt(bi++,TM);else traffic.mesh.setMatrixAt(ci++,TM);c.pose=q});
- traffic.mesh.instanceMatrix.needsUpdate=traffic.bus.instanceMatrix.needsUpdate=true;
+  TQ.setFromAxisAngle(UP,q.ang);TM.compose(TV.set(q.x,.6,-q.y),TQ,TS);if(c.bus)traffic.bus.setMatrixAt(bi++,TM);else{if(traffic.lights.visible){traffic.lights.setMatrixAt(ci,TM);traffic.beam.setMatrixAt(ci,TM)}traffic.mesh.setMatrixAt(ci++,TM)}c.pose=q});
+ traffic.mesh.instanceMatrix.needsUpdate=traffic.bus.instanceMatrix.needsUpdate=true;if(traffic.lights.visible)traffic.lights.instanceMatrix.needsUpdate=traffic.beam.instanceMatrix.needsUpdate=true;
  if(follow!=null){const c=traffic.cars[follow],q=c.pose;if(q){const back=new THREE.Vector3(-Math.cos(q.ang)*90,55,Math.sin(q.ang)*90);
   O.target.lerp(TV.set(q.x,4,-q.y),.2);C.position.lerp(TV.set(q.x,4,-q.y).add(back),.12)}}}
 const LINEM=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
@@ -405,7 +410,11 @@ function buildCity(c){
   const free=(x,y)=>{const L=grid.get(key(x,y));if(!L)return true;for(const v of L){if(v[0]===0){if(x>v[1]&&x<v[3]&&y>v[2]&&y<v[4])return false}else{const dx=v[3]-v[1],dy=v[4]-v[2],l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-v[1])*dx+(y-v[2])*dy)/l2)),ex=v[1]+dx*t-x,ey=v[2]+dy*t-y;if(ex*ex+ey*ey<v[5]*v[5])return false}}return true};
   const bfree=(x,y)=>{const L=grid.get(key(x,y));if(!L)return true;for(const v of L)if(v[0]===0&&x>v[1]&&x<v[3]&&y>v[2]&&y<v[4])return false;return true};
   const sfree=(x,y)=>{const L=grid.get(key(x,y));if(!L)return true;for(const v of L){if(v[0]===0){if(x>v[1]+2&&x<v[3]-2&&y>v[2]+2&&y<v[4]-2)return false}else{const dx=v[3]-v[1],dy=v[4]-v[2],l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-v[1])*dx+(y-v[2])*dy)/l2)),ex=v[1]+dx*t-x,ey=v[2]+dy*t-y,m=v[5]-2.6;if(ex*ex+ey*ey<m*m)return false}}return true};
-  ST.forEach(t=>{if(sfree(t[0],t[1]))tp.push(t)});
+  const STK=[];ST.forEach(t=>{if(sfree(t[0],t[1])){tp.push(t);STK.push(t)}});
+  // 가로수 꼬마전구(연출, 밤에만)
+  {const sel=STK.filter((t,i)=>i%2===0).slice(0,mobile?2500:9000),pos=[],col=[],fr=rng(21),pal=[[1,.82,.45],[1,.7,.35],[1,.92,.7],[.75,.85,1]];sel.forEach(([x,y,sc])=>{for(let k=0;k<9;k++){const th=fr()*6.283,ph=Math.acos(1-fr()*1.4),r=3.1*sc;pos.push(x+Math.sin(ph)*Math.cos(th)*r,6.6*sc+Math.cos(ph)*r*.9,-(y+Math.sin(ph)*Math.sin(th)*r));const c=pal[(fr()*4)|0];col.push(...c)}});
+   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+   G.fairy=new THREE.Points(gg,new THREE.PointsMaterial({size:1.6,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0}));G.fairy.visible=false;world.add(G.fairy)}
   buildProps(c,free,bfree);
   const ring=cityRing.reduce((a,b)=>b.length>a.length?b:a);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ring.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   const n=Math.round((x1-x0)*(y1-y0)/(mobile?2600:1100));for(let i=0;i<n;i++){const x=x0+tr()*(x1-x0),y=y0+tr()*(y1-y0);if(free(x,y)&&inPoly(x,y,ring))tp.push([x,y,.95+tr()*.7,tr()])}}
@@ -425,7 +434,11 @@ function buildCity(c){
  buildTraffic(c);loadHeroes();loadBus();
 }
 // ---------- 주인공 모형: 브이월드 윤곽으로 직접 지은 도서관(높이는 추정) ----------
-async function loadHeroes(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();let pack=null;try{const r=await fetch('models-pack.json');if(r.ok)pack=await r.json()}catch(e){}
+// 밤 도서관 둘레 따뜻한 빛(연출)
+function buildLibGlow(){const H=DATA.heroes||[];if(!H.length||G.libGlow)return;const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),g=x.createRadialGradient(64,64,8,64,64,64);g.addColorStop(0,'rgba(255,150,50,.7)');g.addColorStop(.5,'rgba(255,120,40,.25)');g.addColorStop(1,'rgba(255,110,30,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+ const pg=new THREE.PlaneGeometry(120,120);pg.rotateX(-Math.PI/2);const m=new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0}),H.length),o=new THREE.Object3D();
+ H.forEach((h,i)=>{o.position.set(h.x,2.2,-h.y);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.visible=false;m.renderOrder=4;world.add(m);G.libGlow=m;if(typeof applyTime==='function')applyTime()}
+async function loadHeroes(){if(!THREE.GLTFLoader)return;buildLibGlow();const ld=new THREE.GLTFLoader();let pack=null;try{const r=await fetch('models-pack.json');if(r.ok)pack=await r.json()}catch(e){}
  const get=(f,ok,_,bad)=>{if(pack&&pack[f]){const b=atob(pack[f]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ld.parse(u.buffer,'',ok,bad)}else ld.load(f,ok,undefined,bad)};
  (DATA.heroes||[]).forEach(m=>get(m.file,g=>{const o=g.scene;o.position.set(m.x,0,-m.y);o.traverse(n=>{if(n.isMesh){n.castShadow=n.receiveShadow=true;const mt=n.material;if(mt&&mt.map)mt.map.encoding=THREE.sRGBEncoding;if(mt&&/teal|glass/i.test(mt.name)){mt.emissive=new THREE.Color(0xffd08a);mt.emissiveIntensity=0;(G.heroGlass=G.heroGlass||[]).push(mt)}}});world.add(o);G.heroes=(G.heroes||[]).concat(o);applyTime()},undefined,e=>console.warn('모형',m.file,e)))}
 
@@ -557,7 +570,8 @@ function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[s
  wallMat.emissiveIntensity=libWall.emissiveIntensity=Math.max(0,dark-.15)*6;
  if(G.lampMat){const n=Math.max(0,dark-.25)/.75;G.lampMat.emissiveIntensity=n*3;G.poolMat.opacity=n*.9;G.pool.visible=n>0}
  if(G.heroGlass){const n=Math.max(0,dark-.15);G.heroGlass.forEach(m=>m.emissiveIntensity=n*.55)}
- if(G.roadMat){G.roadMat.emissiveIntensity=Math.max(0,dark-.3)*.03;G.roadMat2.emissiveIntensity=Math.max(0,dark-.3)*.012}
+ if(G.fairy){const n=Math.max(0,dark-.25)/.75;G.fairy.visible=n>0;G.fairy.material.opacity=n}if(G.libGlow){const n=Math.max(0,dark-.2)/.8;G.libGlow.visible=n>0;G.libGlow.material.opacity=n*.55}
+ if(traffic.lights){const n=Math.max(0,dark-.25)/.75;traffic.night=n>0;traffic.beam.material.opacity=n}if(G.roadMat){G.roadMat.emissiveIntensity=Math.max(0,dark-.3)*.03;G.roadMat2.emissiveIntensity=Math.max(0,dark-.3)*.012}
  R.toneMappingExposure=1.0;if(typeof updateOpen==='function'&&signs.length)updateOpen();
  const hh=Math.floor(h)%24,mm=Math.round((h-Math.floor(h))*60);$('#tl').textContent=`${hh<12?'오전':'오후'} ${hh%12||12}시${mm?' '+mm+'분':''}`}
 
