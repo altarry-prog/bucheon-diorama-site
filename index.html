@@ -86,6 +86,9 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
 #intro ul{font-size:15px;margin:0 0 14px}#intro li{border-bottom:1px solid #e6ecef;padding:7px 0}#intro li b{display:inline-block;min-width:6.5em}
 #intro .go{background:#0f1d26;color:#fff;font-size:17px;font-weight:700;padding:0 26px;min-height:50px;border-radius:25px}
 #intro .fine{font-size:12px;color:#5b6b75;margin:12px 0 0}
+#intro .go:focus-visible{outline:3px solid rgba(15,29,38,.22);outline-offset:3px}
+@media(min-width:900px){#intro{place-items:end start;padding:0 0 40px 40px;background:linear-gradient(90deg,rgba(10,20,40,.45),rgba(10,20,40,0) 45%)}#intro .box{max-width:460px}}
+@media(max-width:600px){#intro .box{padding:22px 20px 16px}#intro ul{font-size:14px}#intro li{padding:5px 0}#intro .fine{font-size:11px}}
 @media(max-width:820px){
  #card{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:7;max-height:58vh;overflow-y:auto;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);background:var(--card);padding:16px 16px 24px}
  #card::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 10px}
