@@ -680,7 +680,7 @@ O.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.
 {let tw=null;const ang=t=>Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX),my=t=>(t[0].clientY+t[1].clientY)/2;
  cv.addEventListener('touchstart',e=>{if(e.touches.length===2)tw={a:ang(e.touches),y:my(e.touches)}},{passive:true});
  cv.addEventListener('touchmove',e=>{if(!tw||e.touches.length!==2)return;const a=ang(e.touches);let d=a-tw.a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;tw.a=a;
-  const off=C.position.clone().sub(O.target),sp=new THREE.Spherical().setFromVector3(off);sp.theta-=d;off.setFromSpherical(sp);C.position.copy(O.target).add(off);C.lookAt(O.target)},{passive:true});
+  const off=C.position.clone().sub(O.target),sp=new THREE.Spherical().setFromVector3(off);sp.theta+=d;off.setFromSpherical(sp);C.position.copy(O.target).add(off);C.lookAt(O.target)},{passive:true});
  cv.addEventListener('touchend',e=>{if(e.touches.length<2)tw=null},{passive:true})}
 O.zoomSpeed=1.2;O.rotateSpeed=.6;O.panSpeed=.9;
 let zoomGoal=null;const ZP=new THREE.Plane(new THREE.Vector3(0,1,0),0),ZR=new THREE.Raycaster(),ZV=new THREE.Vector3();
