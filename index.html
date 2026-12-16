@@ -431,7 +431,7 @@ function buildCity0(c){
  // 카메라가 움직이면 바꿔 끼운다(지도 앱처럼: 메모리가 늘 비슷하게 유지됨)
  const BP=[],bKeys={};
  c.b.forEach(([h,est,cl,f],bi)=>{if(SKIP.has(bi))return;const p=pts(f);let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}if(a<0)p.reverse();a=Math.abs(a)/2;
-  const lid=libOf.get(bi),isLib=lid!=null,key=isLib?'L'+lid:Math.floor(p[0][0]/CELL)+','+Math.floor(p[0][1]/CELL);BP[bi]=[p,a];(bKeys[key]??=[]).push(bi);
+  const lid=libOf.get(bi),isLib=lid!=null,key=isLib?'L'+lid:Math.floor(p[0][0]/CELL)+','+Math.floor(p[0][1]/CELL);BP[bi]=[Float32Array.from(p.flat()),a];(bKeys[key]??=[]).push(bi);
   if(!mobile){const r=rng(bi*7+3);  // 건물 둘레 땅에 은은한 음영(연출: 모형 사진처럼 벽 아래가 살짝 어둡게)
   const sk=Math.min(5,2+h*.12);for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy);if(l<.5)continue;const nx=dy/l*sk,ny=-dx/l*sk;
    const q=[[A[0],A[1],.34],[B[0],B[1],.34],[B[0]+nx,B[1]+ny,0],[A[0],A[1],.34],[B[0]+nx,B[1]+ny,0],[A[0]+nx,A[1]+ny,0]];q.forEach(([x,y,al])=>{AO.p.push(x,1.85,-y);AO.c.push(0,0,0,al)})}
@@ -444,7 +444,7 @@ function buildCity0(c){
   m.castShadow=m.receiveShadow=true;world.add(m)}
  const simple=(p)=>{if(p.length<=5)return p;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;p.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]};
  const genChunk=(key,far)=>{const isLib=key[0]==='L',lid=isLib?+key.slice(1):null,ch={w:{p:[],n:[],u:[],c:[]},r:{p:[],n:[],c:[]},lib:isLib,lid,foot:null,h:0};
-  bKeys[key].forEach(bi=>{const [h,est,cl]=c.b[bi];let [p,a]=BP[bi];if(far)p=simple(p);if(!ch.foot){ch.foot=p;ch.h=h}const r=rng(bi*7+1);
+  bKeys[key].forEach(bi=>{const [h,est,cl]=c.b[bi];const fl=BP[bi][0],a=BP[bi][1];let p=[];for(let q=0;q<fl.length;q+=2)p.push([fl[q],fl[q+1]]);if(far)p=simple(p);if(!ch.foot){ch.foot=p;ch.h=h}const r=rng(bi*7+1);
   const wc=wallCol[cl]||wallCol[0],rc=roofCol[cl]||roofCol[0];col.setHex(wc[(r()*wc.length)|0]);const tint=.93+r()*.09;
   const wr=col.r*tint,wg=col.g*tint,wb=col.b*tint;rcol.setHex(rc[(r()*rc.length)|0]);rcol.lerp(ROOFG,.42);
   let run=Math.floor(r()*8)*3.6;
@@ -465,16 +465,16 @@ function buildCity0(c){
   const mr=new THREE.Mesh(gr,ch.lib?libRoof:roofMat);mr.castShadow=mr.receiveShadow=true;world.add(mr);
   if(!ch.lib){G.roofs.push(gr);if(SEASON[season].roof){const cc=gr.attributes.color;for(let i=0;i<cc.count;i++)cc.setXYZ(i,.93,.95,.97)}freezeGeo(gr,['color'])}else libMesh[ch.lid]={meshes:[mw,mr],foot:ch.foot,h:ch.h};
   return [mw,mr]};
- const CH={};const NEAR=mobile?2600:1e9;
+ const CH={};const NEAR=mobile?1800:1e9,FAR=mobile?5200:1e9;
  Object.keys(bKeys).forEach(key=>{const isLib=key[0]==='L';let cx=0,cy=0;if(!isLib){const [i,j]=key.split(',').map(Number);cx=(i+.5)*CELL;cy=(j+.5)*CELL}
   CH[key]={cx,cy,lib:isLib,lod:null,ms:null}});
  const setLod=(key,lod)=>{const o=CH[key];if(o.lod===lod)return;if(o.ms)o.ms.forEach(m=>{world.remove(m);const g=m.geometry;const k=G.roofs.indexOf(g);if(k>=0)G.roofs.splice(k,1);g.dispose()});
-  const far=lod==='far';o.ms=mkChunk(genChunk(key,far),far);o.lod=lod};
- const want=(o,tx,tz)=>o.lib?'near':Math.hypot(o.cx-tx,-o.cy-tz)<NEAR?'near':'far';
- Object.entries(CH).forEach(([k,o])=>setLod(k,want(o,O.target.x,O.target.z)));
+  o.lod=lod;if(lod==='none'){o.ms=null;return}const far=lod==='far';o.ms=mkChunk(genChunk(key,far),far)};
+ const want=(o,tx,tz,cd)=>{if(o.lib)return'near';const d=Math.hypot(o.cx-tx,-o.cy-tz);return d<NEAR?'near':d<Math.max(FAR,(cd||0)*1.7)?'far':'none'};
+ Object.entries(CH).forEach(([k,o])=>setLod(k,want(o,O.target.x,O.target.z,C.position.distanceTo(O.target))));
  // 카메라 따라 바꿔 끼우기: 0.3초에 한 칸씩만(끊김 없게)
- if(mobile){let lastT=0;G.streamCity=(now)=>{if(now-lastT<300)return;lastT=now;const tx=O.target.x,tz=O.target.z;
-   let best=null,bd=1e18;for(const [k,o] of Object.entries(CH)){const w=want(o,tx,tz);if(w===o.lod)continue;const d=Math.hypot(o.cx-tx,-o.cy-tz);const pri=w==='near'?d:d+1e6;if(pri<bd){bd=pri;best=[k,w]}}
+ if(mobile){let lastT=0;G.streamCity=(now)=>{if(now-lastT<300)return;lastT=now;const tx=O.target.x,tz=O.target.z,cd=C.position.distanceTo(O.target);
+   let best=null,bd=1e18;for(const [k,o] of Object.entries(CH)){const w=want(o,tx,tz,cd);if(w===o.lod)continue;const d=Math.hypot(o.cx-tx,-o.cy-tz);const pri=w==='near'?d:w==='far'?d+1e6:-1;if(pri<bd){bd=pri;best=[k,w]}}
    if(best)setLod(best[0],best[1])}}
  // 주요 시설: 브이월드 윤곽·층수로 세우고 지붕은 항공사진을 그대로 덮는다(높이는 층수로 잡은 추정)
  {const WS={glass:[0xa9c6d8,.35,.3],white:[0xf1f0ea,.6,0],warm:[0xe9d6b6,.7,0],stand:[0xdfe3e6,.8,0],hall:[0xeef0f1,.5,0],hallw:[0xe6d3b3,.6,0]};const PLAIN={stand:1,hall:1,hallw:1};G.markWalls=[];
@@ -585,7 +585,7 @@ const mats={public:mk(0x2b6cff),small:mk(0xff2e7e),warn:mk(0xffb000),sel:new THR
 // 도서관 이름: 동그란 핀 대신 건물 지붕 위에 이름판(카메라 쪽으로만 돈다)
 let dow=nowKST().d;const DOWK='일월화수목금토';
 function openNow(l){const S=l.sched;if(S){if(S.off.includes(dow))return false;const r=(dow===0||dow===6)?S.we:S.wd;return hour>=r[0]&&hour<r[1]}if(l.open)return hour>=l.open[0]&&hour<l.open[1];return null}
-const LAY={names:true,bus:true,car:true,ppl:true,tree:true,props:true};
+const LAY={names:true,bus:true,car:true,ppl:!mobile,tree:true,props:true};if(mobile){const c=document.querySelector('#side input[data-k=ppl]');if(c)c.checked=false}
 function updateOpen(){let n=0,t=0;signs.forEach(m=>{const l=m.userData.lib,o=l.sched?openNow(l):null;if(l.sched){t++;if(o)n++}const k=o===true?'open':o===false?'closed':'base';if(m.userData.state!==k){m.userData.state=k;m.material.map=m.userData.tex[k];m.material.needsUpdate=true}});
  const e=$('#open');if(e&&t){e.hidden=false;const hh=Math.floor(hour)%24;const mm=Math.floor((hour-Math.floor(hour))*60);const wv=wx();e.innerHTML=`<i${n?"":" style=\"background:#9aa5ad\""}></i>${DOWK[dow]} ${hh}:${String(mm).padStart(2,'0')}${wv&&wv.kind?` · ${WNAME[wv.kind]}${wv.temp!=null?' '+Math.round(wv.temp)+'°':''}`:''} · 문 연 도서관 ${n}/${t}`;e.title=`시립도서관 운영시간(누리집 ${signs.find(m=>m.userData.lib.sched).userData.lib.sched.asof} 기준, 공휴일 빼고)`}}
 const signs=[],markSigns=[];const CENTRAL=/상동도서관|수주도서관|별빛마루도서관/;function makeSign(l){const pub=l.kind==='public',t=l.name.replace('부천시립','').replace('부천시 ','').replace(/작은도서관$/,'작은도서관'),fs=pub?64:46,cen=pub&&CENTRAL.test(l.name),bw=cen?fs*4.1:0;
@@ -805,7 +805,7 @@ cv.addEventListener('pointerdown',()=>{zoomGoal=null},true);
 
 // ---------- 화질 단계: 느린 기기에서는 가볍게(자동으로 재어 낮춤) ----------
 // 가까운 곳은 단계와 상관없이 그대로, 멀리 있는 나무·차만 줄인다
-const QL={phone:{pr:1,sm:0,post:false,tree:[.42,.2,.07],car:.25,props:false},low:{pr:1,sm:1024,post:true,tree:[1,.45,.18],car:.35,props:true},mid:{pr:Math.min(devicePixelRatio,1.25),sm:2048,post:true,tree:[1,.7,.35],car:.7,props:true},high:{pr:Math.min(devicePixelRatio,mobile?1.5:2),sm:4096,post:true,tree:[1,1,.6],car:1,props:true}};
+const QL={phone:{pr:1,sm:0,post:false,tree:[.3,.14,.05],car:.12,props:false},low:{pr:1,sm:1024,post:true,tree:[1,.45,.18],car:.35,props:true},mid:{pr:Math.min(devicePixelRatio,1.25),sm:2048,post:true,tree:[1,.7,.35],car:.7,props:true},high:{pr:Math.min(devicePixelRatio,mobile?1.5:2),sm:4096,post:true,tree:[1,1,.6],car:1,props:true}};
 let qual=(()=>{try{return mobile?'auto':(localStorage.getItem('dioQual')||'auto')}catch(e){return'auto'}})(),qLevel=null;
 function guessLevel(){const mem=navigator.deviceMemory||4,cpu=navigator.hardwareConcurrency||4;if(mobile)return'phone';if(mem<=4||cpu<=4)return'low';if(mem<8||cpu<8)return'mid';return'high'}
 function setQuality(lv){qLevel=lv;const q=QL[lv];R.setPixelRatio(q.pr);if(typeof post!=='undefined'&&post)post.size();const shOn=q.sm>0;if(R.shadowMap.enabled!==shOn){R.shadowMap.enabled=shOn;sun.castShadow=shOn;S.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.needsUpdate=true)}})}
@@ -941,7 +941,7 @@ const snow=(()=>{const n=mobile?3000:8000,pos=new Float32Array(n*3),sp=new Float
   const amt=wv?Math.min(1,.35+wv.pr*.4):1;g.setDrawRange(0,(typeof qLevel!=='undefined'&&qLevel==='low'?n/3:n)*amt|0);m.material.color.setHex(rain?0x9fb4c8:0xffffff);m.material.opacity=rain?.55:.9;const dt=Math.min(.1,(now-last)/1000||0);last=now;const B=Math.max(500,dist*1.3),H=Math.max(260,dist*.7);
   for(let i=0;i<n;i++){let y=pos[i*3+1]-dt*sp[i]*(rain?.9:.09);if(y<0)y+=1;pos[i*3+1]=y;pos[i*3]+=Math.sin(now*.0007+i)*.00015}g.attributes.position.needsUpdate=true;m.position.set(O.target.x,0,O.target.z);m.scale.set(B,H,B);m.material.size=(rain?2.2:4.5)*Math.max(1,dist/600)}})();
 const TESTV=/\/test\//.test(location.pathname)||DIAG;let tfN=0,tfT=0,tfEl=null;
-let frameErr=0,frameN=0;function frame(now){if(++frameN===1||frameN===60)dlog('그림 '+frameN+'번째');try{frameBody(now)}catch(err){frameErr++;if(frameErr<4){showErr(err);dlog('그림 오류 '+err.message)}}
+let frameErr=0,frameN=0,lastDraw=0;function frame(now){if(mobile&&now-lastDraw<30){requestAnimationFrame(frame);return}lastDraw=now;if(++frameN===1||frameN===60)dlog('그림 '+frameN+'번째');try{frameBody(now)}catch(err){frameErr++;if(frameErr<4){showErr(err);dlog('그림 오류 '+err.message)}}
  if(TESTV){tfN++;if(now-tfT>1000){if(!tfEl){tfEl=document.createElement('div');tfEl.style.cssText='position:fixed;right:8px;top:8px;z-index:99;padding:3px 7px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font:12px system-ui;pointer-events:none';document.body.appendChild(tfEl)}const m=R.info.memory;tfEl.textContent='시험판 '+Math.round(tfN*1000/(now-tfT))+'fps · 그림 '+R.info.render.calls+' · 무늬 '+m.textures+' · 모양 '+m.geometries;tfN=0;tfT=now}}
  requestAnimationFrame(frame)}
 function frameBody(now){
