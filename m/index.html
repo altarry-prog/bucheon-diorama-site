@@ -88,11 +88,11 @@ async function loadDir(a,keep){let m=MM[a];if(!m){try{const r=await fetch(TB[a]+
  document.querySelectorAll('#dir button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===a));
  if(!m){mapMsg('이 방향 지도는 아직 그리는 중이에요. 다른 방향을 눌러 보거나 잠시 뒤에 다시 열어 주세요.');return}
  mapMsg('');az=a;const z=m.zmax,W=m.gw*m.tilePx,H=m.gh*m.tilePx;
- if(!M){M=L.map('map',{crs:L.CRS.Simple,minZoom:z-4,maxZoom:z+1,zoomSnap:.25,attributionControl:false,zoomControl:false,maxBoundsViscosity:.8})}
+ if(!M){M=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:z+1,zoomSnap:.25,attributionControl:false,zoomControl:false,maxBoundsViscosity:.8})}
  const un=(x,y)=>M.unproject([x,y],z),bd=L.latLngBounds(un(0,H),un(W,0));
  if(TL)M.removeLayer(TL);if(ML)M.removeLayer(ML);
- TL=L.tileLayer(TB[a]+'/{z}/{x}_{y}.jpg',{tileSize:m.tilePx,maxNativeZoom:z,minNativeZoom:0,maxZoom:z+1,minZoom:z-4,bounds:bd,noWrap:true,keepBuffer:1,updateWhenIdle:true}).addTo(M);
- M.setMaxBounds(bd.pad(.15));
+ TL=L.tileLayer(TB[a]+'/{z}/{x}_{y}.jpg',{tileSize:m.tilePx,maxNativeZoom:z,minNativeZoom:0,maxZoom:z+1,minZoom:-3,bounds:bd,noWrap:true,keepBuffer:1,updateWhenIdle:true}).addTo(M);
+ M.setMaxBounds(bd.pad(.15));M.setMinZoom(Math.floor(M.getBoundsZoom(bd)*4)/4);
  const libs=D?D.libs:[];ML=L.layerGroup();
  m.libs.forEach(q=>{const l=libs.find(x=>x.id===q.id);if(!l)return;const c=/상동|수주|별빛마루/.test(l.name);
   L.marker(un(q.px,q.py),{icon:L.divIcon({html:`<span class="lbl ${c?'c':''}">${esc(l.name.replace('부천시립','').replace('도서관',''))}</span>`,iconSize:[0,0]}),keyboard:true,title:l.name}).on('click',()=>{setTab('lib');pick(l)}).addTo(ML)});

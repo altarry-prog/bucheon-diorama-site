@@ -478,7 +478,7 @@ function buildCity0(c){
  if(mobile){let lastT=0;G.streamCity=(now)=>{if(now-lastT<300)return;lastT=now;const tx=O.target.x,tz=O.target.z,cd=C.position.distanceTo(O.target);
    let best=null,bd=1e18;for(const [k,o] of Object.entries(CH)){const w=want(o,tx,tz,cd);if(w===o.lod)continue;const d=Math.hypot(o.cx-tx,-o.cy-tz);const pri=w==='near'?d:w==='far'?d+1e6:-1;if(pri<bd){bd=pri;best=[k,w]}}
    if(best)setLod(best[0],best[1])}}
- // 주요 시설: 브이월드 윤곽·층수로 세운다(높이는 층수로 잡은 추정)
+ // 주요 시설: 브이월드 윤곽·층수로 세우고 지붕은 항공사진을 그대로 덮는다(높이는 층수로 잡은 추정)
  {const WS={glass:[0xa9c6d8,.35,.3],white:[0xf1f0ea,.6,0],warm:[0xe9d6b6,.7,0],stand:[0xdfe3e6,.8,0],hall:[0xeef0f1,.5,0],hallw:[0xe6d3b3,.6,0]};const PLAIN={stand:1,hall:1,hallw:1};G.markWalls=[];
   (DATA.marks||[]).forEach(m=>{const grp=new THREE.Group();let rt=null;
    if(m.roof){const im=new Image();rt=new THREE.Texture(im);im.onload=()=>{rt.needsUpdate=true};im.src='data:image/jpeg;base64,'+m.roof.img;rt.encoding=THREE.sRGBEncoding;rt.anisotropy=8}
