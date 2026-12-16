@@ -555,16 +555,16 @@ function openNow(l){const S=l.sched;if(S){if(S.off.includes(dow))return false;co
 const LAY={names:true,bus:true,car:true,ppl:true,tree:true,props:true};
 function updateOpen(){let n=0,t=0;signs.forEach(m=>{const l=m.userData.lib,o=l.sched?openNow(l):null;if(l.sched){t++;if(o)n++}const k=o===true?'open':o===false?'closed':'base';if(m.userData.state!==k){m.userData.state=k;m.material.map=m.userData.tex[k];m.material.needsUpdate=true}});
  const e=$('#open');if(e&&t){e.hidden=false;const hh=Math.floor(hour)%24;const mm=Math.floor((hour-Math.floor(hour))*60);const wv=wx();e.innerHTML=`<i${n?"":" style=\"background:#9aa5ad\""}></i>${DOWK[dow]} ${hh}:${String(mm).padStart(2,'0')}${wv&&wv.kind?` · ${WNAME[wv.kind]}${wv.temp!=null?' '+Math.round(wv.temp)+'°':''}`:''} · 문 연 도서관 ${n}/${t}`;e.title=`시립도서관 운영시간(누리집 ${signs.find(m=>m.userData.lib.sched).userData.lib.sched.asof} 기준, 공휴일 빼고)`}}
-const signs=[],markSigns=[];function makeSign(l){const pub=l.kind==='public',t=l.name.replace('부천시립','').replace(/작은도서관$/,'작은도서관'),fs=pub?64:46;
- const cv2=document.createElement('canvas'),x=cv2.getContext('2d');x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;const w=Math.ceil(x.measureText(t).width)+fs*1.9,h=Math.ceil(fs*1.95);cv2.width=w;cv2.height=h;
+const signs=[],markSigns=[];const CENTRAL=/상동도서관|수주도서관|별빛마루도서관/;function makeSign(l){const pub=l.kind==='public',t=l.name.replace('부천시립','').replace('부천시 ','').replace(/작은도서관$/,'작은도서관'),fs=pub?64:46,cen=pub&&CENTRAL.test(l.name),bw=cen?fs*4.1:0;
+ const cv2=document.createElement('canvas'),x=cv2.getContext('2d');x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;const w=Math.ceil(x.measureText(t).width)+fs*1.9+bw,h=Math.ceil(fs*1.95);cv2.width=w;cv2.height=h;
  x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
  const mkT=col=>{x.clearRect(0,0,w,h);const ph=fs*1.45,r=ph/2,y0=fs*.12;
   x.save();x.shadowColor='rgba(10,20,40,.35)';x.shadowBlur=fs*.18;x.shadowOffsetY=fs*.06;x.fillStyle='rgba(255,255,255,.96)';x.beginPath();x.roundRect?x.roundRect(fs*.12,y0,w-fs*.24,ph,r):x.rect(fs*.12,y0,w-fs*.24,ph);x.fill();
   x.beginPath();x.moveTo(w/2-fs*.22,y0+ph-1);x.lineTo(w/2,y0+ph+fs*.3);x.lineTo(w/2+fs*.22,y0+ph-1);x.fill();x.restore();
   x.fillStyle=col;x.beginPath();x.arc(fs*.12+r,y0+r,fs*.26,0,6.283);x.fill();
-  x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.textAlign='left';x.textBaseline='middle';x.fillStyle='#132230';x.fillText(t,fs*.12+r+fs*.42,y0+r+fs*.04);
+  x.font=`800 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.textAlign='left';x.textBaseline='middle';x.fillStyle='#132230';x.fillText(t,fs*.12+r+fs*.42,y0+r+fs*.04);if(cen){const bx=w-fs*.24-bw-fs*.05,bh=fs*.95;x.fillStyle='#e8590c';x.beginPath();x.roundRect?x.roundRect(bx,y0+r-bh/2,bw-fs*.1,bh,bh/2):x.rect(bx,y0+r-bh/2,bw-fs*.1,bh);x.fill();x.fillStyle='#fff';x.font=`800 ${fs*.6}px "Noto Sans KR",sans-serif`;x.textAlign='center';x.fillText('권역 중앙관',bx+(bw-fs*.1)/2,y0+r+fs*.03);x.textAlign='left'}
   const c2=document.createElement('canvas');c2.width=w;c2.height=h;c2.getContext('2d').drawImage(cv2,0,0);const T=new THREE.CanvasTexture(c2);T.encoding=THREE.sRGBEncoding;T.anisotropy=8;return T};
- const tex={base:mkT(pub?'#2b6cff':'#d6336c'),open:mkT('#1f9d57'),closed:mkT('#9aa5ad')},tx=tex.base;const H=pub?32:14,g=new THREE.PlaneGeometry(H*w/h,H);g.translate(0,H/2+2,0);
+ const tex={base:mkT(pub?'#2b6cff':'#d6336c'),open:mkT('#1f9d57'),closed:mkT('#9aa5ad')},tx=tex.base;const H=cen?42:pub?32:14,g=new THREE.PlaneGeometry(H*w/h,H);g.translate(0,H/2+2,0);
  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));m.renderOrder=5;m.userData.pub=pub;m.userData.lib=l;m.userData.tex=tex;signs.push(m);return m}
 placed.forEach(l=>{const hm=(DATA.heroes||[]).find(m=>m.lib===l.id),[x,y]=hm?[hm.x,hm.y]:P(l.lng,l.lat);const g=new THREE.Group();const warn=/불일치|경계 밖|하나뿐/.test(l.check);
  const m=mats[l.kind];const a=new THREE.Mesh(pinG,m),b=new THREE.Mesh(headG,m);a.castShadow=b.castShadow=true;g.add(a,b);if(warn){const ring=new THREE.Mesh(ringG,mats.warn);g.add(ring)}
@@ -738,7 +738,7 @@ if(DATA.rail){const R2=DATA.rail;R2.lines.forEach(L=>{const pos=[],idx=[];const 
 if((DATA.bridges||[]).length){const top=[],side=[],pil=[];const PILG=new THREE.BoxGeometry(1,1,1);PILG.translate(0,.5,0);
  DATA.bridges.forEach(b=>{const p=[];for(let i=0;i<b.p.length;i+=3)p.push([b.p[i],b.p[i+1],b.p[i+2]]);const W=b.w/2;let acc=0;
   for(let i=0;i<p.length-1;i++){const[a0,a1,az]=p[i],[b0,b1,bz]=p[i+1],dx=b0-a0,dy=b1-a1,l=Math.hypot(dx,dy)||1,nx=-dy/l*W,ny=dx/l*W;
-   const A=[a0+nx,az,-(a1+ny)],B=[a0-nx,az,-(a1-ny)],Cc=[b0+nx,bz,-(b1+ny)],D=[b0-nx,bz,-(b1-ny)];top.push(...A,...B,...Cc,...B,...D,...Cc);
+   if(!inCityXY(a0,a1)||!inCityXY(b0,b1)){acc+=l;continue}const A=[a0+nx,az,-(a1+ny)],B=[a0-nx,az,-(a1-ny)],Cc=[b0+nx,bz,-(b1+ny)],D=[b0-nx,bz,-(b1-ny)];top.push(...A,...B,...Cc,...B,...D,...Cc);
    [[A,Cc],[B,D]].forEach(([u,v])=>{side.push(u[0],u[1]-1.4,u[2],v[0],v[1]-1.4,v[2],u[0],u[1]+1.1,u[2],v[0],v[1]-1.4,v[2],v[0],v[1]+1.1,v[2],u[0],u[1]+1.1,u[2])});
    for(let t=(28-acc%28);t<l;t+=28){const z=az+(bz-az)*t/l;if(z>3)pil.push([a0+dx*t/l,a1+dy*t/l,z,Math.atan2(dy,dx),b.w])}acc+=l}});
  const mk=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;world.add(m);return m};
