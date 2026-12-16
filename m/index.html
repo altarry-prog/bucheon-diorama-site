@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eef2f4">
 <title>부천 도서관 디오라마</title>
+<link rel="stylesheet" href="./lib/leaflet.css">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <style>
 :root{--ink:#16232d;--sub:#5d6b76;--bg:#eef2f4;--card:#fff;--blue:#2b6cff;--org:#e8590c}
@@ -30,11 +31,23 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:1
 .pg{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pg li{font-size:14px;line-height:1.45}.pg small{display:block;color:var(--sub);font-size:12.5px}.pg a{color:var(--ink)}
 .foot{font-size:12px;color:var(--sub);line-height:1.6;padding:4px 4px 0}.foot a{color:var(--sub)}
 .go3d{display:block;text-align:center;margin:6px 0 12px;padding:12px;border-radius:14px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600}
+#tabs{display:flex;gap:4px;background:#dde3e7;border-radius:999px;padding:3px;margin:0 0 8px;width:max-content}
+#tabs button{border:0;background:none;font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;color:var(--sub)}#tabs button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+body.map #chips,body.map #view,body.map #info{display:none}
+#mapwrap{display:none;position:relative;margin:4px 12px 0;border-radius:18px;overflow:hidden;height:calc(100dvh - 120px);min-height:360px;background:#eceff3}
+body.map #mapwrap{display:block}#map{position:absolute;inset:0;background:#eceff3}
+#dir{position:absolute;right:10px;top:10px;z-index:500;display:flex;background:rgba(255,255,255,.92);border-radius:999px;padding:3px}
+#dir button{border:0;background:none;font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;color:var(--sub)}#dir button[aria-pressed=true]{background:var(--ink);color:#fff}
+#mapmsg{position:absolute;inset:0;z-index:400;display:none;place-items:center;text-align:center;color:var(--sub);font-size:15px;padding:24px;background:rgba(236,239,243,.85)}
+.lbl{background:#fff;border-radius:999px;padding:3px 9px;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2);color:var(--ink);transform:translate(-50%,-130%);display:inline-block}
+.lbl.c{background:var(--ink);color:#fff}.leaflet-div-icon{background:none;border:0}
 </style></head>
 <body>
-<header><h1>부천 도서관 디오라마</h1><div id="chips" role="tablist" aria-label="도서관 고르기"></div></header>
+<header><h1>부천 도서관 디오라마</h1><div id="tabs" role="group" aria-label="보기"><button type="button" data-t="lib" aria-pressed="true">도서관 장면</button><button type="button" data-t="map" aria-pressed="false">부천 전체 지도</button></div><div id="chips" role="tablist" aria-label="도서관 고르기"></div></header>
 <div id="view" aria-label="미리 그린 장면, 옆으로 밀면 돌아갑니다"><div id="dn" role="group" aria-label="낮과 밤"><button type="button" data-v="day" aria-pressed="true">낮</button><button type="button" data-v="night" aria-pressed="false">밤</button></div><div id="spin">← 옆으로 밀면 돌아가요 →</div><span class="tag" id="tag">미리 그린 장면</span></div>
+<section id="mapwrap" aria-label="부천 전체 미리 그린 지도"><div id="map"></div><div id="dir" role="group" aria-label="바라보는 쪽"><button type="button" data-a="0" aria-pressed="true">북</button><button type="button" data-a="90" aria-pressed="false">동</button><button type="button" data-a="180" aria-pressed="false">남</button><button type="button" data-a="270" aria-pressed="false">서</button></div><div id="mapmsg"></div></section>
 <main id="info"></main>
+<script src="./lib/leaflet.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D=null,cur=null,mode='day',frame=0,imgs=[];
@@ -66,6 +79,30 @@ function renderInfo(l){const c=/상동|수주|별빛마루/.test(l.name),o=openN
  ${fl}${pg}
  <a class="go3d" href="../?3d">PC처럼 3D로 보기(무거움)</a>
  <p class="foot">${esc(D.note)} 비공식 개인 제작물이며 부천시·부천시립도서관의 공식 서비스가 아닙니다. 자료: 국가도서관통계, 공공데이터포털, 부천시립도서관 누리집, 브이월드(국토교통부), OpenStreetMap(ODbL), Overture Maps.</p>`}
+// ---------- 부천 전체 지도(미리 그린 조각) ----------
+const TB={0:'https://altarry-prog.github.io/bucheon-diorama-tiles-1/0',90:'https://altarry-prog.github.io/bucheon-diorama-tiles-1/90',180:'https://altarry-prog.github.io/bucheon-diorama-tiles-2/180',270:'https://altarry-prog.github.io/bucheon-diorama-tiles-2/270'};
+{const tb=new URLSearchParams(location.search).get('tb');if(tb)for(const k in TB)TB[k]=tb+'/'+k}
+let M=null,az=0,TL=null,ML=null,MM={};
+function mapMsg(t){const e=$('#mapmsg');e.textContent=t||'';e.style.display=t?'grid':'none'}
+async function loadDir(a,keep){let m=MM[a];if(!m){try{const r=await fetch(TB[a]+'/meta.json',{cache:'no-cache'});if(!r.ok)throw 0;m=MM[a]=await r.json()}catch(e){m=null}}
+ document.querySelectorAll('#dir button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===a));
+ if(!m){mapMsg('이 방향 지도는 아직 그리는 중이에요. 다른 방향을 눌러 보거나 잠시 뒤에 다시 열어 주세요.');return}
+ mapMsg('');az=a;const z=m.zmax,W=m.gw*m.tilePx,H=m.gh*m.tilePx;
+ if(!M){M=L.map('map',{crs:L.CRS.Simple,minZoom:z-4,maxZoom:z+1,zoomSnap:.25,attributionControl:false,zoomControl:false,maxBoundsViscosity:.8})}
+ const un=(x,y)=>M.unproject([x,y],z),bd=L.latLngBounds(un(0,H),un(W,0));
+ if(TL)M.removeLayer(TL);if(ML)M.removeLayer(ML);
+ TL=L.tileLayer(TB[a]+'/{z}/{x}_{y}.jpg',{tileSize:m.tilePx,maxNativeZoom:z,minNativeZoom:0,maxZoom:z+1,minZoom:z-4,bounds:bd,noWrap:true,keepBuffer:1,updateWhenIdle:true}).addTo(M);
+ M.setMaxBounds(bd.pad(.15));
+ const libs=D?D.libs:[];ML=L.layerGroup();
+ m.libs.forEach(q=>{const l=libs.find(x=>x.id===q.id);if(!l)return;const c=/상동|수주|별빛마루/.test(l.name);
+  L.marker(un(q.px,q.py),{icon:L.divIcon({html:`<span class="lbl ${c?'c':''}">${esc(l.name.replace('부천시립','').replace('도서관',''))}</span>`,iconSize:[0,0]}),keyboard:true,title:l.name}).on('click',()=>{setTab('lib');pick(l)}).addTo(ML)});
+ ML.addTo(M);const k=keep||'상동',t=m.libs.find(q=>(libs.find(x=>x.id===q.id)||{}).name?.includes(k))||m.libs[0];
+ M.setView(t?un(t.px,t.py):bd.getCenter(),z-1,{animate:false})}
+function nearestName(){if(!M||!MM[az])return null;const c=M.project(M.getCenter(),MM[az].zmax);let best=null,bd=1e18;MM[az].libs.forEach(q=>{const d=(q.px-c.x)**2+(q.py-c.y)**2;if(d<bd){bd=d;best=q}});const l=best&&D&&D.libs.find(x=>x.id===best.id);return l?l.name:null}
+$('#dir').addEventListener('click',e=>{const b=e.target.closest('button');if(b)loadDir(+b.dataset.a,nearestName())});
+function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));document.body.classList.toggle('map',t==='map');
+ if(t==='map'){if(!M)loadDir(az,cur&&cur.name);else{M.invalidateSize();}}}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
 fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l.name.replace('도서관',''))}</button>`).join('');
  $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(d.libs.find(l=>l.id===b.dataset.id))});
  pick(d.libs.find(l=>/상동/.test(l.name))||d.libs[0])});
