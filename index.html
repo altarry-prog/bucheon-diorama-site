@@ -816,21 +816,22 @@ qLevel=qual==='auto'?guessLevel():qual;setTimeout(()=>setQuality(qLevel),0);
 // 자동이면 처음 몇 초 동안 프레임 시간을 재서 느리면 한 단계 낮춤
 let fpsN=0,fpsT=0,fpsLast=0,fpsDone=false;
 function measure(now){if(fpsDone||qual!=='auto'||!lastCity)return;if(fpsLast){const dt=now-fpsLast;if(dt<500){fpsN++;fpsT+=dt}}fpsLast=now;
- if(fpsN>=90){fpsDone=true;const avg=fpsT/fpsN;if(avg>45&&qLevel!=='low'&&qLevel!=='phone')setQuality(qLevel==='high'?'mid':'low')}}
+ if(fpsN>=40){const avg=fpsT/fpsN;fpsN=0;fpsT=0;if(avg>45&&qLevel!=='low'&&qLevel!=='phone')setQuality(qLevel==='high'?'mid':'low');else fpsDone=true}}
 // 멀리 볼수록 나무·차 수를 줄임(멀리선 어차피 작게 보임)
 function applyLOD(dist){const q=QL[qLevel],far=dist>5000?q.tree[2]:dist>1800?q.tree[1]:q.tree[0];
  if(trees){const n=Math.floor(trees.tp.length*far);trees.crown.count=trees.trunk.count=n;if(trees.blob)trees.blob.count=n}
  if(traffic.mesh){traffic.mesh.count=Math.floor(traffic.mesh.instanceMatrix.count*(dist<1800?1:q.car))}
  if(!q.props)(G.propMeshes||[]).forEach(m=>m.visible=false)}
 // ---------- 공유 주소·QR ----------
-function setHash(l){try{history.replaceState(null,'',l?'#lib='+encodeURIComponent(l.id):location.pathname+location.search)}catch(e){}}
-let qrLib=null;function openShare(){const u=location.href;$('#shareUrl').value=u;$('#share').style.display='block';const q=$('#qr');q.innerHTML='';
+// 주소창에는 남기지 않는다(다시 열 때 그 도서관에서 시작하지 않게). 공유할 때만 붙인다
+let curLib=null;function setHash(l){curLib=l||null}
+let qrLib=null;function openShare(){const u=location.origin+location.pathname+(curLib?'#lib='+encodeURIComponent(curLib.id):'');$('#shareUrl').value=u;$('#share').style.display='block';const q=$('#qr');q.innerHTML='';
  const draw=()=>{try{new QRCode(q,{text:u,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR을 만들지 못했습니다'}};
  if(window.QRCode)draw();else{if(!qrLib){qrLib=document.createElement('script');qrLib.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';document.head.appendChild(qrLib)}qrLib.addEventListener('load',draw,{once:true});qrLib.addEventListener('error',()=>q.textContent='QR 도구를 불러오지 못했습니다. 주소를 복사해 쓰세요.',{once:true})}}
 document.addEventListener('click',e=>{if(e.target.id==='shareBtn')openShare()});
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#shareUrl').value);$('#copy').textContent='복사됨'}catch(e){$('#shareUrl').select()}};
 $('#shareX').onclick=()=>{$('#share').style.display='none';$('#copy').textContent='주소 복사'};
-function openFromHash(){const m=/lib=([^&]+)/.exec(location.hash);if(!m)return;const l=L.find(x=>x.id===decodeURIComponent(m[1]));if(!l)return;const p=pins.find(q=>q.userData.lib===l);if(p){views['_f']={t:[p.position.x,0,p.position.z],d:850,a:.95};go('_f',true)}show(l,true)}
+function openFromHash(){const m=/lib=([^&]+)/.exec(location.hash);if(!m)return;const l=L.find(x=>x.id===decodeURIComponent(m[1]));if(!l)return;const p=pins.find(q=>q.userData.lib===l);if(p){views['_f']={t:[p.position.x,0,p.position.z],d:850,a:.95};go('_f',true)}show(l,true);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 // ---------- 누르기 ----------
 let down=null,sel=null;
 let downT=0,nPtr=0,wasMulti=false;cv.addEventListener('pointercancel',()=>{nPtr=Math.max(0,nPtr-1)});cv.addEventListener('pointerdown',e=>{nPtr++;if(nPtr>1)wasMulti=true;else wasMulti=false;downT=performance.now();down=[e.clientX,e.clientY];if(follow!=null){follow=null;const b=$('#follow');if(b)b.setAttribute('aria-pressed','false')}});
@@ -936,10 +937,10 @@ const v3=new THREE.Vector3(),q3=new THREE.Vector3();
 // 겨울 눈 내림(연출): 보는 곳 둘레 상자 안에서 눈송이가 내려 다시 위로
 const snow=(()=>{const n=mobile?3000:8000,pos=new Float32Array(n*3),sp=new Float32Array(n),r=rng(33);for(let i=0;i<n;i++){pos[i*3]=r()-.5;pos[i*3+1]=r();pos[i*3+2]=r()-.5;sp[i]=.6+r()*.8}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const cv=document.createElement('canvas');cv.width=cv.height=32;const x=cv.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.5,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
- const m=new THREE.Points(g,new THREE.PointsMaterial({size:1.8,map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.9}));m.frustumCulled=false;m.visible=false;S.add(m);let last=0;
+ const m=new THREE.Points(g,new THREE.PointsMaterial({size:3,sizeAttenuation:false,map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.9}));m.frustumCulled=false;m.visible=false;S.add(m);let last=0;
  return(now,dist)=>{const wv=wx(),pk=wv?(wv.kind==='snow'||wv.kind==='rain'?wv.kind:null):(season==='겨울'?'snow':null),rain=pk==='rain';const on=!!pk&&dist<2600&&LAY.tree!==false&&qLevel!=='phone';m.visible=on;if(!on)return;
   const amt=wv?Math.min(1,.35+wv.pr*.4):1;g.setDrawRange(0,(typeof qLevel!=='undefined'&&qLevel==='low'?n/3:n)*amt|0);m.material.color.setHex(rain?0x9fb4c8:0xffffff);m.material.opacity=rain?.55:.9;const dt=Math.min(.1,(now-last)/1000||0);last=now;const B=Math.max(500,dist*1.3),H=Math.max(260,dist*.7);
-  for(let i=0;i<n;i++){let y=pos[i*3+1]-dt*sp[i]*(rain?.9:.09);if(y<0)y+=1;pos[i*3+1]=y;pos[i*3]+=Math.sin(now*.0007+i)*.00015}g.attributes.position.needsUpdate=true;m.position.set(O.target.x,0,O.target.z);m.scale.set(B,H,B);m.material.size=(rain?2.2:4.5)*Math.max(1,dist/600)}})();
+  for(let i=0;i<n;i++){let y=pos[i*3+1]-dt*sp[i]*(rain?.9:.09);if(y<0)y+=1;pos[i*3+1]=y;pos[i*3]+=Math.sin(now*.0007+i)*.00015}g.attributes.position.needsUpdate=true;m.position.set(O.target.x,0,O.target.z);m.scale.set(B,H,B);m.material.size=rain?1.6:3}})();
 const TESTV=/\/test\//.test(location.pathname)||DIAG;let tfN=0,tfT=0,tfEl=null;
 let frameErr=0,frameN=0,lastDraw=0;function frame(now){if(mobile&&now-lastDraw<30){requestAnimationFrame(frame);return}lastDraw=now;if(++frameN===1||frameN===60)dlog('그림 '+frameN+'번째');try{frameBody(now)}catch(err){frameErr++;if(frameErr<4){showErr(err);dlog('그림 오류 '+err.message)}}
  if(TESTV){tfN++;if(now-tfT>1000){if(!tfEl){tfEl=document.createElement('div');tfEl.style.cssText='position:fixed;right:8px;top:8px;z-index:99;padding:3px 7px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font:12px system-ui;pointer-events:none';document.body.appendChild(tfEl)}const m=R.info.memory;tfEl.textContent='시험판 '+Math.round(tfN*1000/(now-tfT))+'fps · 그림 '+R.info.render.calls+' · 무늬 '+m.textures+' · 모양 '+m.geometries;tfN=0;tfT=now}}
