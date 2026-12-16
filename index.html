@@ -325,21 +325,22 @@ async function loadBus(){try{const res=await fetch('bus.json');if(!res.ok)return
 
 // ---------- 사람 모양(연출): 외투·머리·머리카락·다리, 걸을 때 다리가 움직임 ----------
 const COATS=[0x2b2f3a,0x6b4a3a,0xb8a48a,0x8a1f2b,0x3d5a80,0xe8e2d6,0x4a5a3a,0xd9573b,0x23395b,0x9c8f80];
-function personRig(cap){const TC=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
- const mk=(g,col)=>{const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:col,roughness:.75}),cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;return m};
- const bodyG=boxes([[1.0,1.45,.62,0,2.05,0],[.3,1.15,.34,-.66,2.12,0],[.3,1.15,.34,.66,2.12,0]]),headG=new THREE.SphereGeometry(.44,10,8);headG.translate(0,3.18,0);
- const hairG=new THREE.SphereGeometry(.47,10,6,0,Math.PI*2,0,Math.PI*.5);hairG.translate(0,3.24,-.04);const legG=boxes([[.38,1.32,.42,0,-.66,0]]);
- const body=mk(bodyG,0xffffff),head=mk(headG,0xf0c8a0),hair=mk(hairG,0xffffff),legL=mk(legG,0x3a4664),legR=mk(legG,0x3a4664),all=[body,head,hair,legL,legR];
- const HAIR=[0x1c1a1a,0x2e2420,0x4a3426,0x1c1a1a,0x777777];for(let i=0;i<cap;i++){body.setColorAt(i,TC.setHex(COATS[i%COATS.length]));hair.setColorAt(i,TC.setHex(HAIR[(i*7)%HAIR.length]))}
- body.castShadow=true;body.add(head,hair,legL,legR);all.forEach(m=>m.count=0);
- const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S1=new THREE.Vector3(1,1,1),L=new THREE.Matrix4(),R=new THREE.Matrix4(),E=new THREE.Euler();
- return{mesh:body,count(n){all.forEach(m=>m.count=n)},
-  set(i,x,z,yaw,ph,coat){Q.setFromAxisAngle(UPV,yaw);M.compose(V.set(x,Math.abs(Math.sin(ph))*.12,z),Q,S1);body.setMatrixAt(i,M);head.setMatrixAt(i,M);hair.setMatrixAt(i,M);
-   const sw=Math.sin(ph)*.55;L.compose(V.set(-.25,1.32,0),Q.setFromEuler(E.set(sw,0,0)),S1);legL.setMatrixAt(i,R.multiplyMatrices(M,L));L.compose(V.set(.25,1.32,0),Q.setFromEuler(E.set(-sw,0,0)),S1);legR.setMatrixAt(i,R.multiplyMatrices(M,L));
-   if(coat!=null)body.setColorAt(i,TC.setHex(coat))},
-  done(){all.forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})}}}
+const PANTS=[0x2a2f3d,0x1d1f24,0x3d4f6e,0x6b6255,0x4a4f58],SKIN=[0xf1c9a5,0xe8b98f,0xd9a47a],HAIRC=[0x1c1a1a,0x2e2420,0x4a3426,0x1c1a1a,0x8a8a8a];
+let pplData=null;const pplReady=fetch('people.json').then(r=>r.ok?r.json():null).then(j=>{pplData=j;return j}).catch(()=>null);
+function personRig(cap){const root=new THREE.Group(),st={n:0,x:new Float32Array(cap),z:new Float32Array(cap),yaw:new Float32Array(cap),ph:new Float32Array(cap),c:new Uint32Array(cap)};let M=null,F=0;
+ const PT=['legs','coat','skin','hair'],TC=new THREE.Color(),UPV=new THREE.Vector3(0,1,0),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SC=new THREE.Vector3(3.4,3.4,3.4),MX=new THREE.Matrix4();
+ pplReady.then(d=>{if(!d)return;F=d.frames;const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;const idx={};PT.forEach(p=>idx[p]=new Uint16Array(b64(d.parts[p])));
+  const mats={legs:new THREE.MeshStandardMaterial({roughness:.8}),coat:new THREE.MeshStandardMaterial({roughness:.75}),skin:new THREE.MeshStandardMaterial({roughness:.6}),hair:new THREE.MeshStandardMaterial({roughness:.9})};
+  M=d.pos.map(pb=>{const pos=new Float32Array(b64(pb));return PT.map(p=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx[p],1));g.computeVertexNormals();
+   const m=new THREE.InstancedMesh(g,mats[p],cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.castShadow=p==='coat';for(let i=0;i<cap;i++)m.setColorAt(i,TC.setHex(0xffffff));m.count=0;root.add(m);return m})})});
+ return{mesh:root,cap,count(n){st.n=n},
+  set(i,x,z,yaw,ph,coat){st.x[i]=x;st.z[i]=z;st.yaw[i]=yaw;st.ph[i]=ph;if(coat!=null)st.c[i]=coat},
+  done(){if(!M)return;const k=new Array(F).fill(0);
+   for(let i=0;i<st.n;i++){let f=Math.floor(((st.ph[i]/6.2832)%1+1)%1*F)%F;Q.setFromAxisAngle(UPV,st.yaw[i]);MX.compose(V.set(st.x[i],0,st.z[i]),Q,SC);const s=k[f]++,ms=M[f];
+    const h=(i*2654435761)>>>0;ms.forEach((m,pi)=>{m.setMatrixAt(s,MX);m.setColorAt(s,TC.setHex(pi===1?(st.c[i]||COATS[(h>>12)%COATS.length]):pi===0?PANTS[h%5]:pi===2?SKIN[(h>>4)%3]:HAIRC[(h>>8)%5]))})}
+   M.forEach((ms,f)=>ms.forEach(m=>{m.count=k[f];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}))}}}
 const WCOL=COATS;
-function spawnWalk(x0,y0,x1,y1){if(!walkMesh||visitors.length>=walkMesh.instanceMatrix.count)return;const d=Math.hypot(x1-x0,y1-y0),j=()=>(Math.random()-.5)*6;
+function spawnWalk(x0,y0,x1,y1){if(!walkMesh||visitors.length>=walkRig.cap)return;const d=Math.hypot(x1-x0,y1-y0),j=()=>(Math.random()-.5)*6;
  visitors.push({x0:x0+j(),y0:y0+j(),x1:x1+j(),y1:y1+j(),t:0,dur:d/5.5,c:WCOL[(Math.random()*WCOL.length)|0]})}
 // 버스가 정류장에 서고, 도서관 정류장에서는 사람이 내려 걸어감
 function busStep(c,dt){const st=c.rt.stops;if(c.wait>0){c.wait-=dt;return false}
@@ -349,7 +350,7 @@ function busStep(c,dt){const st=c.rt.stops;if(c.wait>0){c.wait-=dt;return false}
 let wAcc=0;function moveWalkers(dt,show){if(!walkMesh)return;walkMesh.visible=show;
  if(busData){wAcc+=dt;if(wAcc>1.2){wAcc=0;const L=busData.libStops[(Math.random()*busData.libStops.length)|0],a=Math.random()*6.283,r=120+Math.random()*220;spawnWalk(L.x+Math.cos(a)*r,L.y+Math.sin(a)*r,L.x,L.y)}}
  let k=0;const col=new THREE.Color();for(let i=visitors.length-1;i>=0;i--){const w=visitors[i];w.t+=dt;if(w.t>=w.dur){visitors.splice(i,1);continue}}
- visitors.forEach(w=>{const t=w.t/w.dur,x=w.x0+(w.x1-w.x0)*t,y=w.y0+(w.y1-w.y0)*t;walkRig.set(k,x,-y,Math.atan2(w.x1-w.x0,-(w.y1-w.y0)),w.t*8,w.c);k++});
+ visitors.forEach(w=>{const t=w.t/w.dur,x=w.x0+(w.x1-w.x0)*t,y=w.y0+(w.y1-w.y0)*t;walkRig.set(k,x,-y,Math.atan2(w.x1-w.x0,-(w.y1-w.y0)),w.t*4.2,w.c);k++});
  walkRig.count(k);walkRig.done()}
 const TM=new THREE.Matrix4(),TQ=new THREE.Quaternion(),TV=new THREE.Vector3(),TS=new THREE.Vector3(1,1,1),UP=new THREE.Vector3(0,1,0);let lastT=0;
 function carPose(c){const rd=c.rd;let i=c.seg;while(i<rd.cum.length-2&&rd.cum[i+1]<c.s)i++;while(i>0&&rd.cum[i]>c.s)i--;c.seg=i;
@@ -549,7 +550,7 @@ function setPeople(){walkers.length=0;const h=Math.floor(hour)%24,r=rng(17);
   for(let i=0;i<n&&walkers.length<MAXP;i++)walkers.push({x:p.position.x,z:p.position.z,a:r()*6.28,rad:28+r()*55,sp:(r()-.5)*.004,ph:r()*6})});
  pplRig.count(walkers.length)}
 const PM=new THREE.Matrix4();
-function movePeople(t){walkers.forEach((w,i)=>{w.a+=w.sp;const rr=w.rad+Math.sin(t*.001+w.ph)*3,sg=w.sp<0?-1:1;pplRig.set(i,w.x+Math.cos(w.a)*rr,w.z+Math.sin(w.a)*rr,Math.atan2(-Math.sin(w.a)*sg,Math.cos(w.a)*sg),t*.008+w.ph)});pplRig.done()}
+function movePeople(t){walkers.forEach((w,i)=>{w.a+=w.sp;const rr=w.rad+Math.sin(t*.001+w.ph)*3,sg=w.sp<0?-1:1;pplRig.set(i,w.x+Math.cos(w.a)*rr,w.z+Math.sin(w.a)*rr,Math.atan2(-Math.sin(w.a)*sg,Math.cos(w.a)*sg),t*.0042+w.ph)});pplRig.done()}
 
 // ---------- 글자 ----------
 const lbBox=$('#labels'),labels=[];
@@ -776,7 +777,7 @@ function honest(c){const n=c?c.count:null;$('#honest').innerHTML=[
  '날씨(맑음·흐림·비·눈·기온): 실제 자료(Open-Meteo 현재 날씨, 부천 기준, 10분마다, CC BY 4.0). 지금 시간 보기에서만 쓰고, 다른 시간을 고르면 계절 기본값. 바닥의 눈은 겨울 연출',
  '미니어처 느낌(위아래 흐림): 화면 연출. 멀리서 볼 때는 높이를 최대 2.6배로 키워 보여 줌(연출)',
  '시간대 사람 수: 관별 정보나루 대출·반납 시간대 비율 × 하루 평균 방문으로 낸 추정',
- '연출: 길 위를 다니는 차·버스(실제 교통량 아님), 도서관 둘레 사람(한 사람 모양 = 8명)과 옷 색·움직임, 정류장에서 도서관으로 걸어가는 사람, 나무(공원 안·큰길 가로수) 위치와 수, 건물 색, 창문 무늬와 밤 불빛, 계절 색, 해 높이(계절별 대략값), 가로등 자리, 공공도서관 앞 꽃밭·벤치·작은 나무',
+ '연출: 길 위를 다니는 차·버스(실제 교통량 아님), 도서관 둘레 사람(한 사람 모양 = 8명)과 옷 색·움직임(사람 모양: CesiumMan © 2017 Cesium, CC BY 4.0, 무늬는 빼고 씀), 정류장에서 도서관으로 걸어가는 사람, 나무(공원 안·큰길 가로수) 위치와 수, 건물 색, 창문 무늬와 밤 불빛, 계절 색, 해 높이(계절별 대략값), 가로등 자리, 공공도서관 앞 꽃밭·벤치·작은 나무',
  busData?'버스: 노선 모양·번호·정류장은 '+busData.source+' — 모든 노선이 다 있지는 않음. 버스 수·위치·정차 시간과 도서관으로 걸어가는 사람은 연출(실제 이용자 아님)':'',
  (DATA.heroes||[]).length?`도서관 모형 ${DATA.heroes.length}관: 브이월드 건물 윤곽을 세워 지은 모형. 외관은 사진 참고, 높이는 층수로 잡은 추정(관별 메모: models/index.json)`:''].filter(Boolean).map(s=>`<li>${esc(s)}</li>`).join('')}
 honest(null);
@@ -846,7 +847,7 @@ requestAnimationFrame(frame);
 let lastCity=null;
 getCity().then(c=>{if(c){lastCity=c;buildCity(c);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
-window.__dio={go,show,explode,L,R,S,C,O,P,ground,G,ppl,H:DATA.heroes,setHour:h=>{hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load')};
+window.__dio={go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,H:DATA.heroes,setHour:h=>{hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load')};
 }
 </script>
 <script>
