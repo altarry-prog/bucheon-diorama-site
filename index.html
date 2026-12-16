@@ -419,35 +419,55 @@ function buildCity(c){
  const r=rng(11),col=new THREE.Color(),rcol=new THREE.Color(),ROOFG=new THREE.Color(0xc4c7c4);
  const AO={p:[],c:[]},ROOFX=[];const inPolyB=(x,y,p)=>{let o=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])o=!o}return o};
  G.cityB=c.b;const SKIP=SKIPB=new Set([...(DATA.heroes||[]).flatMap(m=>m.skip),...(DATA.marks||[]).flatMap(m=>m.skip)]);
+ // 구역(1.6 km 칸)마다 건물을 따로 만든다. 휴대폰은 가까운 칸만 자세히, 먼 칸은 단순한 상자로 만들고
+ // 카메라가 움직이면 바꿔 끼운다(지도 앱처럼: 메모리가 늘 비슷하게 유지됨)
+ const BP=[],bKeys={};
  c.b.forEach(([h,est,cl,f],bi)=>{if(SKIP.has(bi))return;const p=pts(f);let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}if(a<0)p.reverse();a=Math.abs(a)/2;
-  const lid=libOf.get(bi),isLib=lid!=null,key=isLib?'L'+lid:Math.floor(p[0][0]/CELL)+','+Math.floor(p[0][1]/CELL);
-  const ch=chunks[key]??={w:{p:[],n:[],u:[],c:[]},r:{p:[],n:[],c:[]},lib:isLib,lid,foot:p,h};
+  const lid=libOf.get(bi),isLib=lid!=null,key=isLib?'L'+lid:Math.floor(p[0][0]/CELL)+','+Math.floor(p[0][1]/CELL);BP[bi]=[p,a];(bKeys[key]??=[]).push(bi);
+  if(!mobile){const r=rng(bi*7+3);  // 건물 둘레 땅에 은은한 음영(연출: 모형 사진처럼 벽 아래가 살짝 어둡게)
+  const sk=Math.min(5,2+h*.12);for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy);if(l<.5)continue;const nx=dy/l*sk,ny=-dx/l*sk;
+   const q=[[A[0],A[1],.34],[B[0],B[1],.34],[B[0]+nx,B[1]+ny,0],[A[0],A[1],.34],[B[0]+nx,B[1]+ny,0],[A[0]+nx,A[1]+ny,0]];q.forEach(([x,y,al])=>{AO.p.push(x,1.85,-y);AO.c.push(0,0,0,al)})}
+  if(!isLib&&a>300&&h>8&&ROOFX.length<(mobile?12000:45000)){let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;const k=1+((r()*3)|0);
+   for(let j=0;j<k;j++){const x=cx+(r()-.5)*Math.sqrt(a/2)*.6,y=cy+(r()-.5)*Math.sqrt(a/2)*.6;if(inPolyB(x,y,p))ROOFX.push([x,y,h,1.4+r()*2.6,.8+r()*1.6,1.4+r()*2.6,r()])}}}});
+ if(AO.p.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(AO.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(AO.c,4));
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}));m.renderOrder=1;world.add(m);G.ao=m}
+ if(ROOFX.length){const bx=new THREE.BoxGeometry(1,1,1);bx.translate(0,.5,0);const m=new THREE.InstancedMesh(bx,new THREE.MeshStandardMaterial({roughness:.8}),ROOFX.length),mx=new THREE.Object3D(),col=new THREE.Color();
+  ROOFX.forEach(([x,y,h,sx,sy,sz,v],i)=>{mx.position.set(x,h,-y);mx.rotation.y=v*3.14;mx.scale.set(sx,sy,sz);mx.updateMatrix();m.setMatrixAt(i,mx.matrix);col.setHex([0xd9dbdc,0xc7cbce,0xe8e6e0,0xb9c0c4][(v*4)|0]);m.setColorAt(i,col)});
+  m.castShadow=m.receiveShadow=true;world.add(m)}
+ const simple=(p)=>{if(p.length<=5)return p;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;p.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]};
+ const genChunk=(key,far)=>{const isLib=key[0]==='L',lid=isLib?+key.slice(1):null,ch={w:{p:[],n:[],u:[],c:[]},r:{p:[],n:[],c:[]},lib:isLib,lid,foot:null,h:0};
+  bKeys[key].forEach(bi=>{const [h,est,cl]=c.b[bi];let [p,a]=BP[bi];if(far)p=simple(p);if(!ch.foot){ch.foot=p;ch.h=h}const r=rng(bi*7+1);
   const wc=wallCol[cl]||wallCol[0],rc=roofCol[cl]||roofCol[0];col.setHex(wc[(r()*wc.length)|0]);const tint=.93+r()*.09;
   const wr=col.r*tint,wg=col.g*tint,wb=col.b*tint;rcol.setHex(rc[(r()*rc.length)|0]);rcol.lerp(ROOFG,.42);
   let run=Math.floor(r()*8)*3.6;
   for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length];const dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy);if(l<.01)continue;
    const nx=dy/l,nz=dx/l,u0=run/28.8,u1=(run+l)/28.8,v1=h/25.6;run+=l;
    [[A[0],0,-A[1],u0,0],[B[0],0,-B[1],u1,0],[B[0],h,-B[1],u1,v1],[A[0],0,-A[1],u0,0],[B[0],h,-B[1],u1,v1],[A[0],h,-A[1],u0,v1]]
-    .forEach(v=>{const k=v[1]?1:.62;ch.w.p.push(v[0],v[1],v[2]);ch.w.n.push(nx,0,nz);ch.w.u.push(v[3],v[4]);ch.w.c.push(wr*k,wg*k,wb*k)})}
+    .forEach(v=>{const k=v[1]?1:.62;ch.w.p.push(v[0],v[1],v[2]);ch.w.n.push(nx,0,nz);if(!far)ch.w.u.push(v[3],v[4]);ch.w.c.push(wr*k,wg*k,wb*k)})}
   let tri;try{tri=THREE.ShapeUtils.triangulateShape(p.map(q=>new THREE.Vector2(q[0],q[1])),[])}catch(e){tri=[]}
   tri.forEach(t=>t.forEach(k=>{ch.r.p.push(p[k][0],h,-p[k][1]);ch.r.n.push(0,1,0);ch.r.c.push(rcol.r,rcol.g,rcol.b)}));
-  // 건물 둘레 땅에 은은한 음영(연출: 모형 사진처럼 벽 아래가 살짝 어둡게)
-  const sk=Math.min(5,2+h*.12);if(!mobile)for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy);if(l<.5)continue;const nx=dy/l*sk,ny=-dx/l*sk;
-   const q=[[A[0],A[1],.34],[B[0],B[1],.34],[B[0]+nx,B[1]+ny,0],[A[0],A[1],.34],[B[0]+nx,B[1]+ny,0],[A[0]+nx,A[1]+ny,0]];q.forEach(([x,y,al])=>{AO.p.push(x,1.85,-y);AO.c.push(0,0,0,al)})}
-  // 옥상 설비(연출): 넓은 지붕에 작은 상자 1~3개
-  if(!isLib&&a>300&&h>8&&ROOFX.length<(mobile?12000:45000)){let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;const k=1+((r()*3)|0);
-   for(let j=0;j<k;j++){const x=cx+(r()-.5)*Math.sqrt(a/2)*.6,y=cy+(r()-.5)*Math.sqrt(a/2)*.6;if(inPolyB(x,y,p))ROOFX.push([x,y,h,1.4+r()*2.6,.8+r()*1.6,1.4+r()*2.6,r()])}}});
- if(AO.p.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(AO.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(AO.c,4));
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}));m.renderOrder=1;world.add(m);G.ao=m}
- if(ROOFX.length){const bx=new THREE.BoxGeometry(1,1,1);bx.translate(0,.5,0);const m=new THREE.InstancedMesh(bx,new THREE.MeshStandardMaterial({roughness:.8}),ROOFX.length),mx=new THREE.Object3D(),col=new THREE.Color();
-  ROOFX.forEach(([x,y,h,sx,sy,sz,v],i)=>{mx.position.set(x,h,-y);mx.rotation.y=v*3.14;mx.scale.set(sx,sy,sz);mx.updateMatrix();m.setMatrixAt(i,mx.matrix);col.setHex([0xd9dbdc,0xc7cbce,0xe8e6e0,0xb9c0c4][(v*4)|0]);m.setColorAt(i,col)});
-  m.castShadow=m.receiveShadow=true;world.add(m)}
- Object.values(chunks).forEach(ch=>{
-  const gw=new THREE.BufferGeometry();gw.setAttribute('position',new THREE.Float32BufferAttribute(ch.w.p,3));gw.setAttribute('normal',new THREE.Float32BufferAttribute(ch.w.n,3));gw.setAttribute('uv',new THREE.Float32BufferAttribute(ch.w.u,2));gw.setAttribute('color',new THREE.Float32BufferAttribute(ch.w.c,3));
-  const mw=new THREE.Mesh(gw,ch.lib?libWall:wallMat);mw.castShadow=mw.receiveShadow=true;world.add(mw);if(!ch.lib)freezeGeo(gw);
+});
+  return ch};
+ const farWall=new THREE.MeshLambertMaterial({vertexColors:true});
+ const mkChunk=(ch,far)=>{const out=[];
+  const gw=new THREE.BufferGeometry();gw.setAttribute('position',new THREE.Float32BufferAttribute(ch.w.p,3));gw.setAttribute('normal',new THREE.Float32BufferAttribute(ch.w.n,3));if(!far)gw.setAttribute('uv',new THREE.Float32BufferAttribute(ch.w.u,2));gw.setAttribute('color',new THREE.Float32BufferAttribute(ch.w.c,3));
+  const mw=new THREE.Mesh(gw,ch.lib?libWall:far?farWall:wallMat);mw.castShadow=mw.receiveShadow=true;world.add(mw);if(!ch.lib)freezeGeo(gw);
   const gr=new THREE.BufferGeometry();gr.setAttribute('position',new THREE.Float32BufferAttribute(ch.r.p,3));gr.setAttribute('normal',new THREE.Float32BufferAttribute(ch.r.n,3));gr.setAttribute('color',new THREE.Float32BufferAttribute(ch.r.c,3));
   gr.userData.base=Float32Array.from(ch.r.c);
-  const mr=new THREE.Mesh(gr,ch.lib?libRoof:roofMat);mr.castShadow=mr.receiveShadow=true;world.add(mr);(G.pick=G.pick||[]).push(mw,mr);if(!ch.lib){G.roofs.push(gr);freezeGeo(gr,['color'])}else libMesh[ch.lid]={meshes:[mw,mr],foot:ch.foot,h:ch.h};ch.w=ch.r=null});
+  const mr=new THREE.Mesh(gr,ch.lib?libRoof:roofMat);mr.castShadow=mr.receiveShadow=true;world.add(mr);
+  if(!ch.lib){G.roofs.push(gr);if(SEASON[season].roof){const cc=gr.attributes.color;for(let i=0;i<cc.count;i++)cc.setXYZ(i,.93,.95,.97)}freezeGeo(gr,['color'])}else libMesh[ch.lid]={meshes:[mw,mr],foot:ch.foot,h:ch.h};
+  return [mw,mr]};
+ const CH={};const NEAR=mobile?2600:1e9;
+ Object.keys(bKeys).forEach(key=>{const isLib=key[0]==='L';let cx=0,cy=0;if(!isLib){const [i,j]=key.split(',').map(Number);cx=(i+.5)*CELL;cy=(j+.5)*CELL}
+  CH[key]={cx,cy,lib:isLib,lod:null,ms:null}});
+ const setLod=(key,lod)=>{const o=CH[key];if(o.lod===lod)return;if(o.ms)o.ms.forEach(m=>{world.remove(m);const g=m.geometry;const k=G.roofs.indexOf(g);if(k>=0)G.roofs.splice(k,1);g.dispose()});
+  const far=lod==='far';o.ms=mkChunk(genChunk(key,far),far);o.lod=lod};
+ const want=(o,tx,tz)=>o.lib?'near':Math.hypot(o.cx-tx,-o.cy-tz)<NEAR?'near':'far';
+ Object.entries(CH).forEach(([k,o])=>setLod(k,want(o,O.target.x,O.target.z)));
+ // 카메라 따라 바꿔 끼우기: 0.3초에 한 칸씩만(끊김 없게)
+ if(mobile){let lastT=0;G.streamCity=(now)=>{if(now-lastT<300)return;lastT=now;const tx=O.target.x,tz=O.target.z;
+   let best=null,bd=1e18;for(const [k,o] of Object.entries(CH)){const w=want(o,tx,tz);if(w===o.lod)continue;const d=Math.hypot(o.cx-tx,-o.cy-tz);const pri=w==='near'?d:d+1e6;if(pri<bd){bd=pri;best=[k,w]}}
+   if(best)setLod(best[0],best[1])}}
  // 주요 시설: 브이월드 윤곽·층수로 세우고 지붕은 항공사진을 그대로 덮는다(높이는 층수로 잡은 추정)
  {const WS={glass:[0xa9c6d8,.35,.3],white:[0xf1f0ea,.6,0],warm:[0xe9d6b6,.7,0],stand:[0xdfe3e6,.8,0],hall:[0xeef0f1,.5,0],hallw:[0xe6d3b3,.6,0]};const PLAIN={stand:1,hall:1,hallw:1};G.markWalls=[];
   (DATA.marks||[]).forEach(m=>{const grp=new THREE.Group();let rt=null;
@@ -494,7 +514,7 @@ function buildCity(c){
  for(let i=tp.length-1;i>0;i--){const j=(tr()*(i+1))|0;[tp[i],tp[j]]=[tp[j],tp[i]]}if(tp.length>cap){const A=tp.filter(t=>!t[4]),B=tp.filter(t=>t[4]);tp.length=0;tp.push(...A.slice(0,cap),...B.slice(0,Math.max(0,cap-A.length)))}
  // 덩어리 네 개를 합친 둥근 나무 머리(연출)
  const P4=[[0,6.4,0,2.7],[1.9,5.5,.8,2.1],[-1.7,5.7,-.9,2.2],[.4,8.1,-.3,2.0],[-.8,5.3,1.8,1.9],[1.1,7.4,-1.6,1.8]];
- const crownG=(()=>{const parts=P4.map(([x,y,z,r])=>{const g=new THREE.IcosahedronGeometry(r,0);g.translate(x,y,z);return g});
+ const crownG=(()=>{const parts=(mobile?[[0,6.4,0,2.9],[1.7,5.6,.8,2.3],[-1.5,6.2,-.9,2.4],[.3,8.0,-.2,2.1]]:P4).map(([x,y,z,r])=>{const g=new THREE.IcosahedronGeometry(r,0);g.translate(x,y,z);return g});
   const pos=[],nor=[];parts.forEach((g,k)=>{const ng=g.index?g.toNonIndexed():g,a=ng.attributes.position.array,[cx,cy,cz]=P4[k];for(let i=0;i<a.length;i+=3){pos.push(a[i],a[i+1],a[i+2]);const nx=a[i]-cx,ny=a[i+1]-cy,nz=a[i+2]-cz,l=Math.hypot(nx,ny,nz)||1;nor.push(nx/l,ny/l,nz/l)}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
   const vc=[];for(let i=0;i<pos.length;i+=3){const t=Math.min(1,Math.max(0,(pos[i+1]-3.5)/6.5)),k=.55+.5*t*t+(nor[i+1]>.6?.08:0);vc.push(k,k*1.02,k*.96)}g.setAttribute('color',new THREE.Float32BufferAttribute(vc,3));return g})();const trunkG=new THREE.CylinderGeometry(.35,.5,4,5);trunkG.translate(0,2,0);
@@ -777,7 +797,7 @@ cv.addEventListener('pointerdown',()=>{zoomGoal=null},true);
 
 // ---------- 화질 단계: 느린 기기에서는 가볍게(자동으로 재어 낮춤) ----------
 // 가까운 곳은 단계와 상관없이 그대로, 멀리 있는 나무·차만 줄인다
-const QL={phone:{pr:1,sm:0,post:false,tree:[.55,.25,.08],car:.25,props:false},low:{pr:1,sm:1024,post:true,tree:[1,.45,.18],car:.35,props:true},mid:{pr:Math.min(devicePixelRatio,1.25),sm:2048,post:true,tree:[1,.7,.35],car:.7,props:true},high:{pr:Math.min(devicePixelRatio,mobile?1.5:2),sm:4096,post:true,tree:[1,1,.6],car:1,props:true}};
+const QL={phone:{pr:1,sm:0,post:false,tree:[.42,.2,.07],car:.25,props:false},low:{pr:1,sm:1024,post:true,tree:[1,.45,.18],car:.35,props:true},mid:{pr:Math.min(devicePixelRatio,1.25),sm:2048,post:true,tree:[1,.7,.35],car:.7,props:true},high:{pr:Math.min(devicePixelRatio,mobile?1.5:2),sm:4096,post:true,tree:[1,1,.6],car:1,props:true}};
 let qual=(()=>{try{return mobile?'auto':(localStorage.getItem('dioQual')||'auto')}catch(e){return'auto'}})(),qLevel=null;
 function guessLevel(){const mem=navigator.deviceMemory||4,cpu=navigator.hardwareConcurrency||4;if(mobile)return'phone';if(mem<=4||cpu<=4)return'low';if(mem<8||cpu<8)return'mid';return'high'}
 function setQuality(lv){qLevel=lv;const q=QL[lv];R.setPixelRatio(q.pr);if(typeof post!=='undefined'&&post)post.size();const shOn=q.sm>0;if(R.shadowMap.enabled!==shOn){R.shadowMap.enabled=shOn;sun.castShadow=shOn;S.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.needsUpdate=true)}})}
@@ -917,7 +937,7 @@ let frameErr=0;function frame(now){try{frameBody(now)}catch(err){frameErr++;if(f
  if(TESTV){tfN++;if(now-tfT>1000){if(!tfEl){tfEl=document.createElement('div');tfEl.style.cssText='position:fixed;right:8px;top:8px;z-index:99;padding:3px 7px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font:12px system-ui;pointer-events:none';document.body.appendChild(tfEl)}const m=R.info.memory;tfEl.textContent='시험판 '+Math.round(tfN*1000/(now-tfT))+'fps · 그림 '+R.info.render.calls+' · 무늬 '+m.textures+' · 모양 '+m.geometries;tfN=0;tfT=now}}
  requestAnimationFrame(frame)}
 function frameBody(now){
- stepZoom();snow(now,C.position.distanceTo(O.target));
+ stepZoom();if(G.streamCity)G.streamCity(now);snow(now,C.position.distanceTo(O.target));
  if(anim){const k=Math.min(1,(now-anim.s)/1100),e=k<.5?4*k**3:1-(-2*k+2)**3/2;C.position.lerpVectors(anim.p0,anim.p,e);O.target.lerpVectors(anim.t0,anim.t,e);if(k>=1)anim=null}
  if(playing&&now-lastStep>900){lastStep=now;hour=hour>=22?7:Math.floor(hour)+1;$('#hour').value=hour;applyTime();setPeople();if(sel)show(sel,true)}
  movePeople(now);
