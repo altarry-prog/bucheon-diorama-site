@@ -1,10 +1,9 @@
-// 배경 소리: 자동 재생 없음. 단추를 눌렀을 때만 파일을 받고 튼다(휴대폰 부담 없게).
+// 배경 소리: 들어오면 바로 튼다(사용자 요청 2026-12-17). 브라우저가 막으면 첫 터치·클릭 때 켠다. ♪로 끄면 그 뒤로는 기억해 켜지 않는다.
 // 곡 목록은 TRACKS 에 더한다. 여러 곡이면 차례로 이어서 튼다.
 (function () {
   var s = document.currentScript, base = s.getAttribute('data-base') || '', host = s.getAttribute('data-host'), css = s.getAttribute('data-style');
   var TRACKS = [
-    { src: 'audio/bokssagol-bookmark.mp3', name: '복사골 책갈피 · Suno로 만든 곡', vol: 0.6 },
-    { src: 'audio/bg-ambient.mp3', name: '빗소리와 피아노', vol: 0.45 }
+    { src: 'audio/bokssagol-bookmark.mp3', name: '복사골 책갈피 · Suno로 만든 곡', vol: 0.6 }
   ];
   var a = null, i = 0, on = false, fadeT = 0;
   function fade(to, done) {
@@ -27,16 +26,24 @@
   b.type = 'button'; b.id = 'music'; b.textContent = '♪'; b.style.fontSize = '17px';
   if (css) b.style.cssText += ';' + css;
   set(false);
-  b.addEventListener('click', function () {
-    if (!on) {
-      if (!a) load(0);
-      a.volume = 0; var p = a.play();
-      set(true);
-      (p && p.catch ? p : Promise.resolve()).then(function () { fade(TRACKS[i].vol); }).catch(function () { set(false); });
-    } else {
-      set(false); fade(0, function () { a.pause(); });
-    }
+  var KEY = 'dioMusic';
+  function mem(v) { try { if (v === undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY, v); } catch (e) { return null; } }
+  function start(quiet) {
+    if (!a) load(0);
+    a.volume = 0; var p = a.play();
+    set(true);
+    return (p && p.catch ? p : Promise.resolve()).then(function () { fade(TRACKS[i].vol); return true; }).catch(function () { set(false); return false; });
+  }
+  b.addEventListener('click', function (e) {
+    e.stopPropagation(); unarm();
+    if (!on) { mem('on'); start(); } else { mem('off'); set(false); fade(0, function () { a.pause(); }); }
   });
+  // 자동 재생: 바로 시도, 막히면 첫 손길에 켬
+  var EV = ['pointerup', 'touchend', 'click', 'keydown'];
+  function kick(e) { if (e && e.target === b) return; unarm(); if (!on && mem() !== 'off') start(); }
+  function arm() { EV.forEach(function (t) { document.addEventListener(t, kick, { capture: true, passive: true }); }); }
+  function unarm() { EV.forEach(function (t) { document.removeEventListener(t, kick, { capture: true }); }); }
+  if (mem() !== 'off') { arm(); start().then(function (ok) { if (ok) unarm(); }); }
   document.addEventListener('visibilitychange', function () { if (a && on) { if (document.hidden) a.pause(); else a.play().catch(function () {}); } });
   function put() { var h = document.querySelector(host); if (h) css ? h.appendChild(b) : h.insertBefore(b, h.firstChild); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
