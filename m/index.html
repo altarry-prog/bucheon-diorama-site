@@ -105,5 +105,5 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l.name.replace('도서관',''))}</button>`).join('');
  $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(d.libs.find(l=>l.id===b.dataset.id))});
  pick(d.libs.find(l=>/상동/.test(l.name))||d.libs[0])});
-</script><script src="../music.js?v=7e4840b-1797490533" data-base="../" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400" defer></script>
+</script><script src="../music.js?v=3832db5-1797492341" data-base="../" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400" defer></script>
 </body></html>

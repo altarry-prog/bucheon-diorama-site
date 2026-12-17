@@ -1188,7 +1188,7 @@ Promise.all([getCity(),greensP]).then(([c,gr])=>{if(c){c.gr=gr;lastCity=c;buildC
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=7e4840b-1797490533';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=3832db5-1797492341';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1196,6 +1196,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=7e4840b-1797490533" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
+<script src="music.js?v=3832db5-1797492341" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
 </body>
 </html>
