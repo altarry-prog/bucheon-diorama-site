@@ -73,7 +73,7 @@ $('#dn').addEventListener('click',e=>{const b=e.target.closest('button');if(b)se
 function renderInfo(l){const c=/상동|수주|별빛마루/.test(l.name),o=openNow(l);
  const fl=l.floors.length?`<div class="card"><h3>층별 공간</h3><div class="fl">${l.floors.map(f=>`<b>${esc(f.label)}</b><span>${esc(f.rooms.join(', '))}</span>`).join('')}</div><p class="sub" style="margin-top:8px;font-size:12.5px">부천시립도서관 누리집 시설현황(2026-12-15 정리). 직원·보안 공간은 넣지 않았습니다.</p></div>`:'';
  const pg=l.programs.length?`<div class="card"><h3>프로그램</h3><ul class="pg">${l.programs.map(p=>`<li>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>`:esc(p.title)}<small>${esc([p.target,p.time,p.start&&p.end?p.start+'~'+p.end:'',p.status].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul></div>`:'';
- $('#info').innerHTML=`<div class="card"><h2>${esc(l.name)}${c?'<span class="badge">권역 중앙관</span>':''}</h2><p class="sub">${esc(l.address||'')}</p>
+ $('#info').innerHTML=`<div class="card"><h2>${esc(l.name)}</h2><p class="sub">${esc(l.address||'')}</p>
  ${o==null?'':`<div class="now"><span class="dot ${o?'on':''}"></span>${o?'지금 문 연 시간':'지금은 문 닫은 시간'}<span class="sub" style="font-weight:400">(운영시간 기준 추정)</span></div>`}</div>
  <div class="card"><h3>이용 안내</h3><dl><dt>운영</dt><dd>${esc(l.hours||'미확인')}</dd><dt>휴관</dt><dd>${esc(l.closed||'미확인')}</dd>${l.opened?`<dt>개관</dt><dd>${esc(l.opened)}년</dd>`:''}${l.seats?`<dt>좌석</dt><dd>${Math.round(l.seats).toLocaleString()}석</dd>`:''}${l.area?`<dt>면적</dt><dd>${Math.round(l.area).toLocaleString()}㎡</dd>`:''}</dl><p class="sub" style="margin-top:8px;font-size:12.5px">${esc(l.src||'')}</p></div>
  ${fl}${pg}
@@ -105,5 +105,5 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l.name.replace('도서관',''))}</button>`).join('');
  $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(d.libs.find(l=>l.id===b.dataset.id))});
  pick(d.libs.find(l=>/상동/.test(l.name))||d.libs[0])});
-</script><script src="../music.js?v=m1797482378" data-base="../" data-host="header" data-style="position:absolute;right:12px;top:max(8px,env(safe-area-inset-top));width:38px;height:38px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);color:#1d2b33" defer></script>
+</script><script src="../music.js?v=b723c2f-1797483435" data-base="../" data-host="header" data-style="position:absolute;right:12px;top:max(8px,env(safe-area-inset-top));width:38px;height:38px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);color:#1d2b33" defer></script>
 </body></html>
