@@ -77,7 +77,6 @@ function renderInfo(l){const c=/상동|수주|별빛마루/.test(l.name),o=openN
  ${o==null?'':`<div class="now"><span class="dot ${o?'on':''}"></span>${o?'지금 문 연 시간':'지금은 문 닫은 시간'}<span class="sub" style="font-weight:400">(운영시간 기준 추정)</span></div>`}</div>
  <div class="card"><h3>이용 안내</h3><dl><dt>운영</dt><dd>${esc(l.hours||'미확인')}</dd><dt>휴관</dt><dd>${esc(l.closed||'미확인')}</dd>${l.opened?`<dt>개관</dt><dd>${esc(l.opened)}년</dd>`:''}${l.seats?`<dt>좌석</dt><dd>${Math.round(l.seats).toLocaleString()}석</dd>`:''}${l.area?`<dt>면적</dt><dd>${Math.round(l.area).toLocaleString()}㎡</dd>`:''}</dl><p class="sub" style="margin-top:8px;font-size:12.5px">${esc(l.src||'')}</p></div>
  ${fl}${pg}
- <a class="go3d" href="../?3d">PC처럼 3D로 보기(무거움)</a>
  <p class="foot">${esc(D.note)} 비공식 개인 제작물이며 부천시·부천시립도서관의 공식 서비스가 아닙니다. 자료: 국가도서관통계, 공공데이터포털, 부천시립도서관 누리집, 브이월드(국토교통부), OpenStreetMap(ODbL), Overture Maps.</p>`}
 // ---------- 부천 전체 지도(미리 그린 조각) ----------
 const TB={0:'https://altarry-prog.github.io/bucheon-diorama-tiles-1/0',90:'https://altarry-prog.github.io/bucheon-diorama-tiles-1/90',180:'https://altarry-prog.github.io/bucheon-diorama-tiles-2/180',270:'https://altarry-prog.github.io/bucheon-diorama-tiles-2/270'};
