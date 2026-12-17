@@ -1,4 +1,4 @@
-// 배경 소리: 들어오면 바로 튼다(사용자 요청 2026-12-17). 브라우저가 막으면 첫 터치·클릭 때 켠다. ♪로 끄면 그 뒤로는 기억해 켜지 않는다.
+// 배경 소리: ♪ 단추를 누를 때만 튼다(2026-12-17 사용자: 자동재생은 내부결재 뒤 결정, 지금은 꺼짐). 단추 옆에 곡 제목을 붙인다.
 // 곡 목록은 TRACKS 에 더한다. 여러 곡이면 차례로 이어서 튼다.
 (function () {
   var s = document.currentScript, base = s.getAttribute('data-base') || '', host = s.getAttribute('data-host'), css = s.getAttribute('data-style');
@@ -23,8 +23,10 @@
     b.setAttribute('aria-label', b.title);
   }
   var b = document.createElement('button');
-  b.type = 'button'; b.id = 'music'; b.textContent = '♪'; b.style.fontSize = '17px';
+  b.type = 'button'; b.id = 'music'; b.style.fontSize = '17px';
   if (css) b.style.cssText += ';' + css;
+  b.innerHTML = '♪<span style="font-size:12px;font-weight:600;margin-left:5px;letter-spacing:-.2px">복사골 책갈피</span>';
+  b.style.width = 'auto'; b.style.padding = '0 12px'; b.style.borderRadius = '19px'; b.style.whiteSpace = 'nowrap'; b.style.display = 'inline-flex'; b.style.alignItems = 'center';
   set(false);
   var KEY = 'dioMusic';
   function mem(v) { try { if (v === undefined) return localStorage.getItem(KEY); localStorage.setItem(KEY, v); } catch (e) { return null; } }
@@ -43,7 +45,6 @@
   function kick(e) { if (e && e.target === b) return; unarm(); if (!on && mem() !== 'off') start(); }
   function arm() { EV.forEach(function (t) { document.addEventListener(t, kick, { capture: true, passive: true }); }); }
   function unarm() { EV.forEach(function (t) { document.removeEventListener(t, kick, { capture: true }); }); }
-  if (mem() !== 'off') { arm(); start().then(function (ok) { if (ok) unarm(); }); }
   document.addEventListener('visibilitychange', function () { if (a && on) { if (document.hidden) a.pause(); else a.play().catch(function () {}); } });
   function put() { var h = document.querySelector(host); if (h) css ? h.appendChild(b) : h.insertBefore(b, h.firstChild); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
