@@ -712,8 +712,16 @@ const PL={culture:['문화시설',0x8e5bd6,true,'🎭'],park:['공원',0x2bb673,
 let lblT=0;function labelsNear(g,list){const now=performance.now();if(now-(g.userData.t||0)<400)return;g.userData.t=now;const tx=O.target.x,tz=-O.target.z,R=mobile?450:650,MAX=mobile?20:40,U=g.userData,want=new Set();
  for(let i=0;i<list.length&&want.size<MAX;i++){const q=list[i];if(Math.abs(q.x-tx)<R&&Math.abs(q.y-tz)<R)want.add(i)}
  U.cache.forEach((sp,i)=>{if(!want.has(i)){g.remove(sp);sp.material.map.dispose();sp.material.dispose();U.cache.delete(i)}});
- want.forEach(i=>{if(U.cache.has(i))return;const q=list[i],sp=nameSprite((q.name||U.name).replace(/^부천(시립)?/,'').slice(0,16),U.hx);sp.position.set(q.x,9,-q.y);g.add(sp);U.cache.set(i,sp)})}
-function nameSprite(t,hx){const fs=30,c=document.createElement('canvas'),x=c.getContext('2d');x.font=`600 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;const w=Math.ceil(x.measureText(t).width)+fs*1.5,h=Math.ceil(fs*1.6);c.width=w;c.height=h;x.font=`600 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.fillStyle='rgba(255,255,255,.86)';x.beginPath();x.roundRect?x.roundRect(1,1,w-2,h-2,h/2):x.rect(0,0,w,h);x.fill();x.fillStyle=hx;x.beginPath();x.arc(h/2,h/2,fs*.2,0,6.283);x.fill();x.fillStyle='#2a3640';x.textBaseline='middle';x.fillText(t,h/2+fs*.36,h/2+1);const T=new THREE.CanvasTexture(c);T.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T,depthWrite:false,sizeAttenuation:false,toneMapped:false}));sp.center.set(.5,0);const k=.00032;sp.scale.set(w*k,h*k,1);sp.renderOrder=5;return sp}
+ want.forEach(i=>{if(U.cache.has(i))return;const q=list[i],sp=nameSprite((q.name||U.name).replace(/^부천(시립)?/,'').slice(0,16),U.hx);sp.position.set(q.x,9,-q.y);g.add(sp);U.cache.set(i,sp)});LBLG.add(g);declutter(true)}
+// 이름표 겹침 줄이기: 화면에서 겹치면 가까운 것만 남김
+const LBLG=new Set(),LV=new THREE.Vector3();let dcT=0;
+function declutter(force){const now=performance.now();if(!force&&now-dcT<300)return;dcT=now;const W=innerWidth,H=innerHeight,boxes=[],all=[];
+ LBLG.forEach(g=>{if(!g.visible||!g.parent)return;g.userData.cache.forEach(sp=>all.push(sp))});
+ all.forEach(sp=>{LV.copy(sp.position).project(C);sp.userData.sx=(LV.x+1)/2*W;sp.userData.sy=(1-LV.y)/2*H;sp.userData.z=LV.z;sp.userData.d=sp.position.distanceToSquared(O.target)});
+ all.sort((a,b)=>a.userData.d-b.userData.d);
+ all.forEach(sp=>{const u=sp.userData;if(u.z>1){sp.visible=false;return}const f=C.projectionMatrix.elements[5]*H/2*1.08,h=sp.scale.y*f,w=sp.scale.x*f,b=[u.sx-w/2,u.sy-h,u.sx+w/2,u.sy];
+  const hit=boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);sp.visible=!hit;if(!hit)boxes.push(b)})}
+function nameSprite(t,hx){const fs=30,c=document.createElement('canvas'),x=c.getContext('2d');x.font=`600 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;const w=Math.ceil(x.measureText(t).width)+fs*1.5,h=Math.ceil(fs*1.6);c.width=w;c.height=h;x.font=`600 ${fs}px "Noto Sans KR","Apple SD Gothic Neo",sans-serif`;x.fillStyle='rgba(255,255,255,.86)';x.beginPath();x.roundRect?x.roundRect(1,1,w-2,h-2,h/2):x.rect(0,0,w,h);x.fill();x.fillStyle=hx;x.beginPath();x.arc(h/2,h/2,fs*.2,0,6.283);x.fill();x.fillStyle='#2a3640';x.textBaseline='middle';x.fillText(t,h/2+fs*.36,h/2+1);const T=new THREE.CanvasTexture(c);T.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T,depthWrite:false,depthTest:false,sizeAttenuation:false,toneMapped:false}));sp.center.set(.5,0);const k=.00032;sp.scale.set(w*k,h*k,1);sp.renderOrder=5;return sp}
 function iconTex(em,col){const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(15,29,38,.25)';x.beginPath();x.arc(48,51,40,0,6.283);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(48,47,40,0,6.283);x.fill();x.lineWidth=7;x.strokeStyle='#'+new THREE.Color(col).convertLinearToSRGB().getHexString();x.stroke();x.font='44px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(em,48,50);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 function updMapLeg(){let el=document.getElementById('mapLeg');if(!el){el=document.createElement('div');el.id='mapLeg';document.body.appendChild(el)}const on=Object.keys(PL).filter(k=>LAY[k]&&(placeM[k]||k==='pop'));const z=LAY.zone;el.hidden=!on.length&&!z;el.innerHTML=on.map(k=>`<span><i class="dot" style="background:#${new THREE.Color(PL[k][1]).convertLinearToSRGB().getHexString()}"></i>${PL[k][0]}</span>`).join('')+(LAY.pop?'<span class="pr"><i style="background:linear-gradient(90deg,#fff1d6,#b35a00)"></i>인구 적음→많음</span>':'')+(z?'<span class="pr"><i style="background:#f7d774"></i>주거 <i style="background:#f08a8a"></i>상업 <i style="background:#b39ddb"></i>공업 <i style="background:#8fd18f"></i>녹지</span>':'')+'<small>가까이 가면 이름이 보여요 · 누르면 자세히</small>'}
 const placeM={},placeSrc={};let popMesh=null,popData=null,zoneMesh=null;
@@ -947,7 +955,7 @@ const TESTV=/\/test\//.test(location.pathname)||DIAG;let tfN=0,tfT=0,tfEl=null;
 let frameErr=0,frameN=0,lastDraw=0;function frame(now){if(mobile&&now-lastDraw<30){requestAnimationFrame(frame);return}lastDraw=now;if(++frameN===1||frameN===60)dlog('그림 '+frameN+'번째');try{frameBody(now)}catch(err){frameErr++;if(frameErr<4){showErr(err);dlog('그림 오류 '+err.message)}}
  if(TESTV){tfN++;if(now-tfT>1000){if(!tfEl){tfEl=document.createElement('div');tfEl.style.cssText='position:fixed;right:8px;top:8px;z-index:99;padding:3px 7px;border-radius:7px;background:rgba(0,0,0,.6);color:#fff;font:12px system-ui;pointer-events:none';document.body.appendChild(tfEl)}const m=R.info.memory;tfEl.textContent='시험판 '+Math.round(tfN*1000/(now-tfT))+'fps · 그림 '+R.info.render.calls+' · 무늬 '+m.textures+' · 모양 '+m.geometries;tfN=0;tfT=now}}
  requestAnimationFrame(frame)}
-function frameBody(now){
+function frameBody(now){if(LBLG.size)declutter();
  stepZoom();if(G.streamCity)G.streamCity(now);snow(now,camDist());
  if(anim){const k=Math.min(1,(now-anim.s)/1100),e=k<.5?4*k**3:1-(-2*k+2)**3/2;C.position.lerpVectors(anim.p0,anim.p,e);O.target.lerpVectors(anim.t0,anim.t,e);if(k>=1)anim=null}
  if(playing&&now-lastStep>900){lastStep=now;hour=hour>=22?7:Math.floor(hour)+1;$('#hour').value=hour;applyTime();setPeople();if(sel)show(sel,true)}
@@ -976,12 +984,13 @@ requestAnimationFrame(frame);
 let lastCity=null;
 getCity().then(c=>{if(c){lastCity=c;buildCity(c);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
-window.__dio={pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load')};
+window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load')};
 }
 </script>
 <script>
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
+<script src="music.js" data-host="#zoom" defer></script>
 </body>
 </html>
