@@ -3,6 +3,7 @@
 (function () {
   var s = document.currentScript, base = s.getAttribute('data-base') || '', host = s.getAttribute('data-host'), css = s.getAttribute('data-style');
   var TRACKS = [
+    { src: 'audio/bokssagol-bookmark.mp3', name: '복사골 책갈피 · Suno로 만든 곡', vol: 0.6 },
     { src: 'audio/bg-ambient.mp3', name: '빗소리와 피아노', vol: 0.45 }
   ];
   var a = null, i = 0, on = false, fadeT = 0;
@@ -14,7 +15,7 @@
     }, 60);
   }
   function load(k) {
-    if (!a) { a = new Audio(); a.preload = 'none'; a.loop = TRACKS.length === 1; a.addEventListener('ended', function () { load((i + 1) % TRACKS.length); a.play().catch(function () {}); }); }
+    if (!a) { a = new Audio(); a.preload = 'none'; a.loop = TRACKS.length === 1; a.addEventListener('ended', function () { load((i + 1) % TRACKS.length); a.volume = TRACKS[i].vol; set(on); a.play().catch(function () {}); }); }
     i = k; a.loop = TRACKS.length === 1; a.src = base + TRACKS[i].src;
   }
   function set(v) {

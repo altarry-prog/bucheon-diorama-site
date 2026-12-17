@@ -518,7 +518,7 @@ function buildCity0(c){
   {const sel=STK.filter((t,i)=>i%2===0).slice(0,mobile?2500:9000),pos=[],col=[],fr=rng(21),pal=[[1,.82,.45],[1,.7,.35],[1,.92,.7],[.75,.85,1]];sel.forEach(([x,y,sc])=>{for(let k=0;k<9;k++){const th=fr()*6.283,ph=Math.acos(1-fr()*1.4),r=3.1*sc;pos.push(x+Math.sin(ph)*Math.cos(th)*r,6.6*sc+Math.cos(ph)*r*.9,-(y+Math.sin(ph)*Math.sin(th)*r));const c=pal[(fr()*4)|0];col.push(...c)}});
    const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
    G.fairy=new THREE.Points(gg,new THREE.PointsMaterial({size:1.6,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0}));G.fairy.visible=false;world.add(G.fairy)}
-  buildProps(c,free,bfree);
+  buildProps(c,free,bfree);if(!mobile)buildPair();
   const ring=cityRing.reduce((a,b)=>b.length>a.length?b:a);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ring.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   const n=Math.round((x1-x0)*(y1-y0)/(mobile?2600:1100));for(let i=0;i<n;i++){const x=x0+tr()*(x1-x0),y=y0+tr()*(y1-y0);if(free(x,y)&&inPoly(x,y,ring))tp.push([x,y,.95+tr()*.7,tr(),1])}}
  for(let i=tp.length-1;i>0;i--){const j=(tr()*(i+1))|0;[tp[i],tp[j]]=[tp[j],tp[i]]}if(tp.length>cap){const A=tp.filter(t=>!t[4]),B=tp.filter(t=>t[4]);tp.length=0;tp.push(...A.slice(0,cap),...B.slice(0,Math.max(0,cap-A.length)))}
@@ -545,6 +545,23 @@ async function loadHeroes(){if(!THREE.GLTFLoader)return;buildLibGlow();const ld=
  const get=(f,ok,_,bad)=>{if(pack&&pack[f]){const b=atob(pack[f]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ld.parse(u.buffer,'',ok,bad)}else ld.load(f,ok,undefined,bad)};
  (DATA.heroes||[]).forEach(m=>get(m.file,g=>{const o=g.scene;o.position.set(m.x,0,-m.y);o.traverse(n=>{if(n.isMesh){n.castShadow=n.receiveShadow=true;const mt=n.material;if(mt&&mt.map)mt.map.encoding=THREE.sRGBEncoding;if(mt&&/teal|glass/i.test(mt.name)){mt.emissive=new THREE.Color(0xffd08a);mt.emissiveIntensity=0;(G.heroGlass=G.heroGlass||[]).push(mt)}}});world.add(o);G.heroes=(G.heroes||[]).concat(o);applyTime()},undefined,e=>console.warn('모형',m.file,e)))}
 
+// ---------- 상동도서관 앞 두 사람(연출, 특정 인물 아님): 키 큰 20대 남녀, 책을 든 모습 ----------
+function buildPair(){const h=(DATA.heroes||[]).find(x=>/상동/.test(x.name));if(!h)return;const g=new THREE.Group(),M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
+ const skin=M(0xf1d2bc),SC=3.2;
+ function person(o){const p=new THREE.Group(),add=(geo,m,x,y,z,rx=0,rz=0)=>{const e=new THREE.Mesh(geo,m);e.position.set(x,y,z);e.rotation.set(rx,0,rz);e.castShadow=true;p.add(e);return e};
+  const legH=o.f?.86:.92;[-.11,.11].forEach(x=>{add(new THREE.CylinderGeometry(.075,.065,legH,8),M(o.pants),x,legH/2+.06,0);add(new THREE.BoxGeometry(.13,.08,.27),M(o.shoe),x,.04,.04)});
+  const coatL=o.f?.95:.78,top=legH+.62;add(new THREE.CylinderGeometry(o.f?.17:.2,o.f?.27:.24,coatL,12),M(o.coat),0,top-coatL/2+.02,0);
+  add(new THREE.CylinderGeometry(.06,.07,.1,8),skin,0,top+.07,0);const hd=add(new THREE.SphereGeometry(.13,16,12),skin,0,top+.25,0);hd.scale.set(.92,1.08,1);
+  const hair=add(new THREE.SphereGeometry(.142,16,12,0,Math.PI*2,0,Math.PI*(o.f?.62:.5)),M(o.hair),0,top+.27,-.008);
+  if(o.f)add(new THREE.CylinderGeometry(.13,.11,.42,12,1,true),M(o.hair),0,top+.12,-.035);
+  if(o.scarf)add(new THREE.TorusGeometry(.1,.045,8,14),M(o.scarf),0,top+.02,0,Math.PI/2);
+  [-1,1].forEach(sd=>{const arm=add(new THREE.CylinderGeometry(.055,.05,.6,8),M(o.coat),sd*(o.f?.2:.24),top-.3,sd===o.bookSide?.12:0,sd===o.bookSide?-.7:0,sd*.12)});
+  const bk=add(new THREE.BoxGeometry(.2,.27,.05),M(o.book),o.bookSide*(o.f?.17:.2),top-.5,.27,-.3);
+  p.scale.setScalar(SC);return p}
+ const man=person({f:false,coat:0x2c3a4f,pants:0x2a2d33,shoe:0x1c1c1e,hair:0x1e1a18,scarf:0xd9d3c7,book:0xb8442f,bookSide:1});
+ const wom=person({f:true,coat:0xe7d6bd,pants:0x3a3532,shoe:0x5a4637,hair:0x231b17,scarf:0x9c2f3a,book:0x2f6aa8,bookSide:-1});
+ man.position.set(-.55*SC,0,0);wom.position.set(.55*SC,0,0);man.rotation.y=.25;wom.rotation.y=-.25;g.add(man,wom);
+ g.position.set(h.x-2,0,-(h.y-24));g.rotation.y=0;g.userData.note='연출: 특정 인물이 아닌 일반 캐릭터';S.add(g);G.pair=g}
 // ---------- 거리 소품(연출): 가로등·밤 불빛 웅덩이, 공공도서관 앞 꽃밭·벤치·작은 나무 ----------
 function buildProps(c,free,bfree){const pr=rng(23),mx=new THREE.Object3D(),col=new THREE.Color();
  const LP=[],LCAP=mobile?6000:22000;
