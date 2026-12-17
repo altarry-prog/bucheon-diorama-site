@@ -23,9 +23,9 @@
     b.setAttribute('aria-label', b.title);
   }
   var b = document.createElement('button');
-  b.type = 'button'; b.id = 'music'; b.style.fontSize = '17px';
+  b.type = 'button'; b.id = 'music'; b.style.fontSize = '14px';
   if (css) b.style.cssText += ';' + css;
-  b.innerHTML = '♪<span style="font-size:12px;font-weight:600;margin-left:5px;letter-spacing:-.2px">복사골 책갈피</span>';
+  b.innerHTML = '♪<span style="font-size:11.5px;font-weight:600;margin-left:4px;letter-spacing:-.2px">복사골 책갈피</span>';
   b.style.width = 'auto'; b.style.padding = '0 12px'; b.style.borderRadius = '19px'; b.style.whiteSpace = 'nowrap'; b.style.display = 'inline-flex'; b.style.alignItems = 'center';
   set(false);
   var KEY = 'dioMusic';
