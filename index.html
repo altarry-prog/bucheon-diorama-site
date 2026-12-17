@@ -293,6 +293,8 @@ async function getCity(){
   const all=new Uint8Array(got);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});return JSON.parse(new TextDecoder().decode(all))}
  catch(e){return null}}
 
+// 나무·조경 공개 자료(web/greens.json, src/prep_greens.py): 숲 종류(활엽·침엽·혼효)·풀밭 구역·실제 가로수 위치와 수종
+const greensP=fetch('greens.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const G={green:[],roofs:[]};let trees=null;const libMesh={};
 // ---------- 차·버스(연출): 큰길(폭 10 m 이상)을 따라 움직인다. 실제 교통량 아님 ----------
 const traffic={cars:[],mesh:null,bus:null,roads:[]};let follow=null;
@@ -453,7 +455,7 @@ const LINEM=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7,polygonOffse
 const rd_len=p=>{let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return s};
 function buildCity(c){dlog('도시 짓기 시작');const tB=performance.now();try{buildCity0(c)}finally{dlog('도시 짓기 끝 '+((performance.now()-tB)/1000).toFixed(1)+'초')}}
 function buildCity0(c){
- const byK={};c.g.forEach(([k,f])=>(byK[k]??=[]).push(pts(f)));
+ const byK={};c.g.forEach(([k,f])=>(byK[k]??=[]).push(pts(f)));if(c.gr){c.gr.f.forEach(([k,f])=>(byK.forest??=[]).push(pts(f)));c.gr.g.forEach(([k,f])=>(byK.grass??=[]).push(pts(f)))}
  const gy={farm:.5,grass:.6,park:.7,forest:.8,school:.6,rail:.6},gcol={school:0xd9c7a4,rail:0xb7aa98};
  // 숲·공원 바닥에 나무 덮개 무늬(연출): 멀리서도 나무가 빽빽해 보이게. 색은 계절 색이 입힌다
  const canopy=(()=>{const N=256,cv2=document.createElement('canvas');cv2.width=cv2.height=N;const x=cv2.getContext('2d'),r=rng(9);x.fillStyle='#8a8a8a';x.fillRect(0,0,N,N);
@@ -570,8 +572,16 @@ function buildCity0(c){
  // 나무(연출)
  const tp=[],tr=rng(5),cap=mobile?26000:100000;
  const inPoly=(x,y,p)=>{let o=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])o=!o}return o};
- c.g.forEach(([k,f])=>{const dens={park:1/40,forest:1/20,grass:1/380}[k];if(!dens)return;const p=pts(f);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;p.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
-  const n=Math.min(14000,Math.round((x1-x0)*(y1-y0)*dens));for(let i=0;i<n;i++){const x=x0+tr()*(x1-x0),y=y0+tr()*(y1-y0);if(inPoly(x,y,p))tp.push([x,y,.75+tr()*.6,tr()])}});
+ // 숲: 토지피복지도의 활엽수림(bl)·침엽수림(cf)·혼효림(mx) 구역에 그 종류 나무를 심는다(위치는 연출, 종류·구역은 실제). 자료가 없으면 예전처럼 Overture 숲
+ const forC=new Set();const fill=(p,dens,kind)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;p.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
+  const n=Math.min(14000,Math.round((x1-x0)*(y1-y0)*dens));for(let i=0;i<n;i++){const x=x0+tr()*(x1-x0),y=y0+tr()*(y1-y0);if(inPoly(x,y,p)){if(kind)forC.add(Math.floor(x/25)+','+Math.floor(y/25));const k=kind==='mx'?(tr()<.45?2:1):kind==='cf'?(tr()<.85?2:1):kind==='bl'?(tr()<.08?2:1):0;tp.push([x,y,(k===2?.85:.75)+tr()*.6,tr(),0,0,k])}}};
+ const GR=c.gr&&c.gr.f.length?c.gr:null;
+ c.g.forEach(([k,f])=>{const dens={park:1/40,forest:GR?0:1/20,grass:1/380}[k];if(!dens)return;fill(pts(f),dens,null)});
+ if(GR)GR.f.forEach(([k,f])=>fill(pts(f),1/20,k));
+ // 실제 가로수(산림청 도시숲가로수관리 + OSM): 자리·수종·굵기(흉고직경) 그대로
+ const REAL=[],rg=new Map(),rk=(x,y)=>Math.floor(x/14)+','+Math.floor(y/14);
+ if(c.gr)c.gr.t.forEach(([x,y,sp,d])=>{const s=Math.min(1.5,Math.max(.6,.55+(d||18)/40));REAL.push([x,y,s,tr(),0,1,3,c.gr.sp[sp]]);const kk=rk(x,y);(rg.get(kk)||rg.set(kk,[]).get(kk)).push([x,y])});
+ const nearReal=(x,y)=>{const gx=Math.floor(x/14),gy=Math.floor(y/14);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=rg.get((gx+a)+','+(gy+b));if(L)for(const q of L)if((q[0]-x)**2+(q[1]-y)**2<196)return true}return false};
  const ST=[];c.r.forEach(([w,f])=>{if(w<6||w>40)return;const p=pts(f);for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);const off=w/2+3;for(let d=5;d<l;d+=(w>=10?8:12)){const t=d/l,x=a[0]+dx*t,y=a[1]+dy*t;[1,-1].forEach(sg=>ST.push([x-dy/l*off*sg,y+dx/l*off*sg,.85+tr()*.35,tr()]))}}});
  // 빈 땅 나무(연출): 건물·길과 겹치지 않는 빈 곳에 흩어 심는다
  {const CS=40,grid=new Map(),key=(x,y)=>Math.floor(x/CS)+','+Math.floor(y/CS),addBox=(x0,y0,x1,y1,v)=>{for(let gx=Math.floor(x0/CS);gx<=Math.floor(x1/CS);gx++)for(let gy=Math.floor(y0/CS);gy<=Math.floor(y1/CS);gy++){const k=gx+','+gy;(grid.get(k)||grid.set(k,[]).get(k)).push(v)}};
@@ -580,15 +590,16 @@ function buildCity0(c){
   const free=(x,y)=>{const L=grid.get(key(x,y));if(!L)return true;for(const v of L){if(v[0]===0){if(x>v[1]&&x<v[3]&&y>v[2]&&y<v[4])return false}else{const dx=v[3]-v[1],dy=v[4]-v[2],l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-v[1])*dx+(y-v[2])*dy)/l2)),ex=v[1]+dx*t-x,ey=v[2]+dy*t-y;if(ex*ex+ey*ey<v[5]*v[5])return false}}return true};
   const bfree=(x,y)=>{const L=grid.get(key(x,y));if(!L)return true;for(const v of L)if(v[0]===0&&x>v[1]&&x<v[3]&&y>v[2]&&y<v[4])return false;return true};
   const sfree=(x,y)=>{const L=grid.get(key(x,y));if(!L)return true;for(const v of L){if(v[0]===0){if(x>v[1]+2&&x<v[3]-2&&y>v[2]+2&&y<v[4]-2)return false}else{const dx=v[3]-v[1],dy=v[4]-v[2],l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-v[1])*dx+(y-v[2])*dy)/l2)),ex=v[1]+dx*t-x,ey=v[2]+dy*t-y,m=v[5]-2.6;if(ex*ex+ey*ey<m*m)return false}}return true};
-  const STK=[];ST.forEach(t=>{if(sfree(t[0],t[1])){t[4]=0;t[5]=1;tp.push(t);STK.push(t)}});
+  const STK=[];ST.forEach(t=>{if(sfree(t[0],t[1])&&!nearReal(t[0],t[1])&&!forC.has(Math.floor(t[0]/25)+','+Math.floor(t[1]/25))){t[4]=0;t[5]=1;tp.push(t);STK.push(t)}});
   // 가로수 꼬마전구(연출, 밤에만)
-  {const sel=STK.filter((t,i)=>i%2===0).slice(0,mobile?2500:9000),pos=[],col=[],fr=rng(21),pal=[[1,.82,.45],[1,.7,.35],[1,.92,.7],[.75,.85,1]];sel.forEach(([x,y,sc])=>{for(let k=0;k<9;k++){const th=fr()*6.283,ph=Math.acos(1-fr()*1.4),r=3.1*sc;pos.push(x+Math.sin(ph)*Math.cos(th)*r,6.6*sc+Math.cos(ph)*r*.9,-(y+Math.sin(ph)*Math.sin(th)*r));const c=pal[(fr()*4)|0];col.push(...c)}});
+  {const sel=REAL.concat(STK).filter((t,i)=>i%2===0).slice(0,mobile?2500:9000),pos=[],col=[],fr=rng(21),pal=[[1,.82,.45],[1,.7,.35],[1,.92,.7],[.75,.85,1]];sel.forEach(([x,y,sc])=>{for(let k=0;k<9;k++){const th=fr()*6.283,ph=Math.acos(1-fr()*1.4),r=3.1*sc;pos.push(x+Math.sin(ph)*Math.cos(th)*r,6.6*sc+Math.cos(ph)*r*.9,-(y+Math.sin(ph)*Math.sin(th)*r));const c=pal[(fr()*4)|0];col.push(...c)}});
    const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
    G.fairy=new THREE.Points(gg,new THREE.PointsMaterial({size:1.6,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0}));G.fairy.visible=false;world.add(G.fairy)}
   buildProps(c,free,bfree);if(!mobile)buildPair();
   const ring=cityRing.reduce((a,b)=>b.length>a.length?b:a);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ring.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   const n=Math.round((x1-x0)*(y1-y0)/(mobile?2600:1100));for(let i=0;i<n;i++){const x=x0+tr()*(x1-x0),y=y0+tr()*(y1-y0);if(free(x,y)&&inPoly(x,y,ring))tp.push([x,y,.95+tr()*.7,tr(),1])}}
  for(let i=tp.length-1;i>0;i--){const j=(tr()*(i+1))|0;[tp[i],tp[j]]=[tp[j],tp[i]]}if(tp.length>cap){const A=tp.filter(t=>!t[4]),B=tp.filter(t=>t[4]);tp.length=0;tp.push(...A.slice(0,cap),...B.slice(0,Math.max(0,cap-A.length)))}
+ tp.unshift(...REAL);const tpc=tp.filter(t=>t[6]===2);{let j=0;for(let i=0;i<tp.length;i++)if(tp[i][6]!==2)tp[j++]=tp[i];tp.length=j}
  // 덩어리 네 개를 합친 둥근 나무 머리(연출)
  const P4=[[0,6.4,0,2.7],[1.9,5.5,.8,2.1],[-1.7,5.7,-.9,2.2],[.4,8.1,-.3,2.0],[-.8,5.3,1.8,1.9],[1.1,7.4,-1.6,1.8]];
  const crownG=(()=>{const parts=(mobile?[[0,6.4,0,2.9],[1.7,5.6,.8,2.3],[-1.5,6.2,-.9,2.4],[.3,8.0,-.2,2.1]]:P4).map(([x,y,z,r])=>{const g=new THREE.IcosahedronGeometry(r,0);g.translate(x,y,z);return g});
@@ -598,6 +609,12 @@ function buildCity0(c){
  const crown=new THREE.InstancedMesh(crownG,new THREE.MeshStandardMaterial({roughness:.85,vertexColors:true}),tp.length),trunk=new THREE.InstancedMesh(trunkG,new THREE.MeshStandardMaterial({color:0x6a4d36,roughness:1}),tp.length);
  const mx=new THREE.Object3D();tp.forEach(([x,y,s,v,e,st],i)=>{mx.position.set(x,0,-y);mx.rotation.y=v*6.28;mx.scale.setScalar(s);mx.updateMatrix();crown.setMatrixAt(i,mx.matrix);if(st){mx.scale.set(s*.85,s*1.45,s*.85);mx.updateMatrix()}trunk.setMatrixAt(i,mx.matrix);crown.setColorAt(i,new THREE.Color(0x5fa84e))});
  crown.castShadow=trunk.castShadow=true;crown.receiveShadow=true;world.add(crown,trunk);trees={crown,tp,trunk};
+ // 침엽수(소나무·잣나무 등, 토지피복 침엽수림·혼효림): 원뿔 세 겹 + 줄기, 사철 푸름
+ if(tpc.length){const parts=[[2.9,4.2,4.6],[2.3,3.8,6.6],[1.5,3.2,8.6]].map(([r,h,y])=>{const g=new THREE.ConeGeometry(r,h,mobile?6:8,1);g.translate(0,y,0);return g.toNonIndexed()});const tk=new THREE.CylinderGeometry(.28,.42,3.2,5).toNonIndexed();tk.translate(0,1.6,0);
+  const pos=[],nor=[],vc=[];parts.concat([tk]).forEach((g,gi)=>{const a=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<a.length;i+=3){pos.push(a[i],a[i+1],a[i+2]);nor.push(n[i],n[i+1],n[i+2]);if(gi===3)vc.push(.42,.3,.22);else{const t=Math.min(1,Math.max(0,(a[i+1]-2.5)/8)),k=.6+.45*t+(n[i+1]>.5?.06:0);vc.push(k,k*1.02,k*.96)}}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(vc,3));
+  const cone=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.9,vertexColors:true}),tpc.length);tpc.forEach(([x,y,s,v],i)=>{mx.position.set(x,0,-y);mx.rotation.y=v*6.28;mx.scale.set(s,s*(1+v*.3),s);mx.updateMatrix();cone.setMatrixAt(i,mx.matrix);cone.setColorAt(i,new THREE.Color(0x3f6b3d))});
+  cone.castShadow=true;cone.receiveShadow=true;world.add(cone);trees.cone=cone;trees.tpc=tpc}
  {const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const x=cv2.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.42)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
   const cg=new THREE.PlaneGeometry(9,9);cg.rotateX(-Math.PI/2);const blob=new THREE.InstancedMesh(cg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv2),transparent:true,depthWrite:false,toneMapped:false}),tp.length);
   const m2=new THREE.Object3D();tp.forEach(([x,y,s],i)=>{m2.position.set(x,1.9,-y);m2.scale.setScalar(s);m2.updateMatrix();blob.setMatrixAt(i,m2.matrix)});blob.renderOrder=1;world.add(blob);trees.blob=blob}
@@ -752,11 +769,20 @@ function applySeason(){if(G.bloom){G.bloom.userData.off=!!SEASON[season].snow;G.
  if(trees&&trees.blob)trees.blob.material.opacity=s.snow?.5:1;
  if(trees){const col=new THREE.Color(),r=rng(3),sc=s.snow?.6:1,mx=new THREE.Object3D();
   trees.tp.forEach((t,i)=>{let k=(r()*s.leaf.length)|0;if(season==='봄')k=t[3]<.45?[1,2,4][(t[3]*60|0)%3]:[0,3,5][(t[3]*70|0)%3];col.setHex(s.leaf[k]);
+   if(t[6]===3){const q=SPC[t[7]]||SPC._;col.setHex(s.snow?(t[3]<.5?0x9a8a7a:0x86786c):q[season]);if(season==='가을'&&t[3]<.25)col.offsetHSL(0,0,-.05)}
+   else if(t[6]===1){const q=FORC[season];col.setHex(q[(t[3]*q.length*7|0)%q.length])}
    // 가로수(은행·느티 같은 길가 나무): 곧게 선 줄기와 위로 긴 수관, 겨울엔 잎이 진 가지색, 가을엔 은행잎 노랑
-   if(t[5]){if(s.snow)col.setHex(t[3]<.5?0x9a8a7a:0x86786c);else if(season==='가을'&&t[3]<.6)col.setHex(t[3]<.3?0xf2c230:0xe8b020)}
+   if(t[5]&&t[6]!==3){if(s.snow)col.setHex(t[3]<.5?0x9a8a7a:0x86786c);else if(season==='가을'&&t[3]<.6)col.setHex(t[3]<.3?0xf2c230:0xe8b020)}
    trees.crown.setColorAt(i,col);
    mx.position.set(t[0],0,-t[1]);mx.rotation.y=t[3]*6.28;if(t[5])mx.scale.set(t[2]*(s.snow?.5:.72),t[2]*(s.snow?1.15:1.3),t[2]*(s.snow?.5:.72));else mx.scale.set(t[2]*sc,t[2]*(s.snow?.8:1),t[2]*sc);mx.updateMatrix();trees.crown.setMatrixAt(i,mx.matrix)});
-  trees.crown.instanceColor.needsUpdate=true;trees.crown.instanceMatrix.needsUpdate=true}}
+  trees.crown.instanceColor.needsUpdate=true;trees.crown.instanceMatrix.needsUpdate=true;
+  if(trees.cone){trees.tpc.forEach((t,i)=>{col.setHex(s.snow?(t[3]<.4?0x4d6b55:0x3f5f48):season==='봄'?(t[3]<.3?0x4f7f45:0x416f3f):0x3b663b);trees.cone.setColorAt(i,col)});trees.cone.instanceColor.needsUpdate=true}}}
+// 수종별 계절 잎 색(실제 가로수). 벚나무는 봄에 분홍, 이팝나무는 봄에 흰 꽃, 은행나무는 가을에 노랑
+const SPC={은행나무:{봄:0x9cc94e,여름:0x6fae3f,가을:0xf2c230},느티나무:{봄:0x86c45a,여름:0x5a9a44,가을:0xc7782e},왕벚나무:{봄:0xf6bcd2,여름:0x5f9f48,가을:0xc9532e},벚나무:{봄:0xf3b0c8,여름:0x5f9f48,가을:0xc9532e},
+ 이팝나무:{봄:0xf3f3ea,여름:0x5c9c48,가을:0xa59a4a},버즘나무:{봄:0x8cc35a,여름:0x649f45,가을:0xc29a42},백합나무:{봄:0x8fc85c,여름:0x5f9c46,가을:0xd8b03c},회화나무:{봄:0x8fc25a,여름:0x5d9a48,가을:0xd9bd4a},
+ 칠엽수:{봄:0x7fbb52,여름:0x4f8f3f,가을:0xc0702e},버드나무:{봄:0xb4d873,여름:0x8cbc5a,가을:0xc9c25a},소나무:{봄:0x3f6b3d,여름:0x3b663b,가을:0x3b623a},_:{봄:0x7fbf55,여름:0x5d9c47,가을:0xc08a3a}};
+// 활엽수림(참나무 등) 계절 색: 가을엔 갈색·주황이 섞이고 겨울엔 잎 진 가지
+const FORC={봄:[0x8cc65a,0x7dbb4f,0x9fd066,0x6fae48],여름:[0x4f8a3f,0x5a9645,0x46803a,0x62a04b],가을:[0xa65e2a,0xc08a3a,0x8f7a3a,0xb7702e,0x7d7a3a],겨울:[0x8a7a66,0x7d6e5c,0x938472]};
 const lerpC=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t);
 function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[season]*Math.PI/180;
  const rise={봄:6.2,여름:5.3,가을:6.6,겨울:7.6}[season],set={봄:18.9,여름:19.8,가을:17.8,겨울:17.3}[season];
@@ -785,7 +811,7 @@ function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[s
 function applyLayers(){if(!LAY.names)signs.forEach(m=>m.visible=false);
  if(traffic.mesh&&!LAY.car)traffic.mesh.visible=false;if(traffic.bus&&!LAY.bus){traffic.bus.visible=false;traffic.cars.forEach(c=>{if(c.label)c.label.visible=false})}
  if(walkMesh&&!LAY.ppl)walkMesh.visible=false;if(typeof ppl!=='undefined')ppl.visible=LAY.ppl;
- if(trees){trees.crown.visible=trees.trunk.visible=LAY.tree;if(trees.blob)trees.blob.visible=LAY.tree}
+ if(trees){trees.crown.visible=trees.trunk.visible=LAY.tree;if(trees.blob)trees.blob.visible=LAY.tree;if(trees.cone)trees.cone.visible=LAY.tree}
  (G.propMeshes||[]).forEach(m=>m.visible=LAY.props&&!m.userData.off);if(G.pool&&!LAY.props)G.pool.visible=false}
 $('#lay').addEventListener('change',e=>{const k=e.target.dataset.k;if(k)LAY[k]=e.target.checked;if(k==='tflow')tlPaint()});
 {const pb=$('#panelBtn'),tg=o=>{document.body.classList.toggle('panel',o);pb.setAttribute('aria-expanded',o)};pb.onclick=()=>tg(!document.body.classList.contains('panel'));$('#scrim').onclick=()=>tg(false);
@@ -967,7 +993,7 @@ function measure(now){if(fpsDone||qual!=='auto'||!lastCity)return;if(fpsLast){co
  if(fpsN>=40){const avg=fpsT/fpsN;fpsN=0;fpsT=0;if(avg>45&&qLevel!=='low'&&qLevel!=='phone')setQuality(qLevel==='high'?'mid':'low');else fpsDone=true}}
 // 멀리 볼수록 나무·차 수를 줄임(멀리선 어차피 작게 보임)
 function applyLOD(dist){const q=QL[qLevel],far=dist>5000?q.tree[2]:dist>1800?q.tree[1]:q.tree[0];
- if(trees){const n=Math.floor(trees.tp.length*far);trees.crown.count=trees.trunk.count=n;if(trees.blob)trees.blob.count=n}
+ if(trees){const n=Math.floor(trees.tp.length*far);trees.crown.count=trees.trunk.count=n;if(trees.blob)trees.blob.count=n;if(trees.cone)trees.cone.count=Math.floor(trees.tpc.length*far)}
  if(traffic.mesh){const na=traffic.cars.reduce((a,c)=>a+(!c.bus&&!c.hide?1:0),0);traffic.mesh.count=TL.est?na:Math.floor(na*(dist<1800?1:q.car))}
  if(!q.props)(G.propMeshes||[]).forEach(m=>m.visible=false)}
 // ---------- 공유 주소·QR ----------
@@ -1042,6 +1068,8 @@ function honest(c){const n=c?c.count:null;$('#honest').innerHTML=[
  n?(n.vworld?`건물 높이: 지상층수 × 3.2 m ${num(n.height_floors)}동, 층수가 없는 ${num(n.height_est)}동은 6 m로 둠`:`건물 높이: 실제 높이 ${num(n.height_real)}동, 층수로 셈 ${num(n.height_floors)}동, 나머지 ${num(n.height_est)}동은 건물 종류로 추정`):'',
  aerialOK?'바닥 사진: 브이월드(국토교통부) 영상지도. 찍은 날짜는 자료에 따라 다름':'',
  '길·철도·하천·공원 모양: 실제 자료(Overture Maps)',
+ c&&c.gr?`숲 종류·풀밭: 실제 자료(환경부 세분류 토지피복지도 2025, 공공누리 제1유형) — 활엽수림·침엽수림·혼효림 구역에 그 종류 나무를 심음. 나무 한 그루 한 그루 자리는 연출`:'',
+ c&&c.gr?`가로수: 실제 자료 ${num(c.gr.count.trees_kfs)}그루(산림청 도시숲가로수관리 가로수 현황 — 자리·수종·굵기)와 OpenStreetMap 나무 ${num(c.gr.count.trees_osm)}그루. 자료가 없는 길의 가로수는 연출`:'',
  '날씨(맑음·흐림·비·눈·안개·천둥, 기온·바람·가시거리): 실제 자료(Open-Meteo 현재 날씨, 부천 기준, 10분마다, CC BY 4.0). 지금 시간 보기에서만 쓰고, 다른 시간을 고르면 계절 기본값. 빗줄기 기울기·구름 흐름은 실제 바람 방향·세기, 구름 수는 실제 구름 양을 따르고 구름 모양·자리와 바닥의 눈은 연출',
  '미니어처 느낌(위아래 흐림): 화면 연출. 멀리서 볼 때는 높이를 최대 2.6배로 키워 보여 줌(연출)',
  '시간대 사람 수: 관별 정보나루 대출·반납 시간대 비율 × 하루 평균 방문으로 낸 추정',
@@ -1154,7 +1182,7 @@ function loadOuter(){if(mobile)return;fetch('outer.json').then(r=>r.ok?r.json():
  const bm=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({color:0xd3d6d9,side:THREE.DoubleSide}));bm.castShadow=false;bm.receiveShadow=true;grp.add(bm);
  world.add(grp);G.outer=grp}).catch(()=>{})}
 let lastCity=null;
-getCity().then(c=>{if(c){lastCity=c;buildCity(c);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
+Promise.all([getCity(),greensP]).then(([c,gr])=>{if(c){c.gr=gr;lastCity=c;buildCity(c);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load')};
 }
@@ -1163,6 +1191,6 @@ window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=af8e9c0-1797487332" data-host="#zoom" defer></script>
+<script src="music.js?v=1e0fea7-1797487604" data-host="#zoom" defer></script>
 </body>
 </html>
