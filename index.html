@@ -291,7 +291,7 @@ const subEl=$('#sub'),loadEl=$('#load');
 async function getCity(){
  try{dlog('city.json 받기');const res=await fetch('city.json');dlog('city.json '+res.status);if(!res.ok)throw new Error(res.status);
   const rd=res.body.getReader();let got=0;const chunks=[];for(;;){const{done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;loadEl.textContent=`도시 자료를 받는 중 · ${(got/1048576).toFixed(1)} MB`}
-  const all=new Uint8Array(got);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});return JSON.parse(new TextDecoder().decode(all))}
+  const all=new Uint8Array(got);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});const J=JSON.parse(new TextDecoder().decode(all));if(J.enc==='d1'){const F={b:3,r:1,rl:1,w:1,ws:1,g:1};for(const k in F)(J[k]||[]).forEach(row=>{const a=row[F[k]];for(let i=2;i<a.length;i++)a[i]+=a[i-2]})}return J}
  catch(e){return null}}
 
 // 나무·조경 공개 자료(web/greens.json, src/prep_greens.py): 숲 종류(활엽·침엽·혼효)·풀밭 구역·실제 가로수 위치와 수종
@@ -355,20 +355,20 @@ function tlPrep(){const z=15,N=2**z*256,o=traffic.o,KX=111320*Math.cos(o[1]*Math
 async function tlTile(k){const[x,y]=k.split('/');const r=await fetch(`https://its.go.kr:9443/geoserver/gwc/service/wmts/rest/ntic:N_LEVEL_15/ntic:REALTIME/EPSG:3857/EPSG:3857:15/${y}/${x}?format=image/png8`,{cache:'no-store'});if(!r.ok)throw new Error('tile '+r.status);
  const bm=await createImageBitmap(await r.blob()),cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);const d=g.getImageData(0,0,256,256).data,c=new Uint8Array(65536);
  for(let i=0;i<65536;i++){const k4=i*4;if(d[k4+3]<128)continue;const R=d[k4],G=d[k4+1];if(R>200&&G<110)c[i]=3;else if(R>200&&G>150&&d[k4+2]<170)c[i]=2;else if(G>130&&R<120)c[i]=1}return c}
-async function loadLiveTraffic(){if(TILEMODE||!traffic.roads.length||!traffic.o||TL.busy||document.hidden||!live)return;TL.busy=true;
+async function loadLiveTraffic(){if(TILEMODE||!traffic.roads.length||!traffic.o||TL.busy||document.hidden||!live||Date.now()<(TL.next||0))return;TL.busy=true;TL.next=Date.now()+90000;
  try{if(!TL.samp)tlPrep();const T=new Map();let bad=0;const q=TL.tiles.slice();
   await Promise.all([...Array(6)].map(async()=>{while(q.length){const k=q.pop();try{T.set(k,await tlTile(k))}catch(e){bad++}}}));
   if(T.size<TL.tiles.length*.5)throw new Error('조각 '+bad+'개 못 받음');
   const cnt=[0,0,0];TL.samp.forEach(({rd,R,segs})=>{rd.cg=new Int8Array(segs.length);segs.forEach((pt,si)=>{const h=[0,0,0,0];for(let j=0;j<pt.length;j+=2){const X=pt[j],Y=pt[j+1];
    for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const x=X+dx,y=Y+dy,t=T.get((x>>8)+'/'+(y>>8));if(t)h[t[((y&255)<<8)|(x&255)]]++}}
    const m=h[1]+h[2]+h[3];if(!m){rd.cg[si]=-1;return}const v=h[3]>=Math.max(h[1],h[2])?2:h[2]>=h[1]?1:0;rd.cg[si]=v;cnt[v]+=rd.cum[si+1]-rd.cum[si]})});
-  const tot=cnt[0]+cnt[1]+cnt[2];TL.share=tot?cnt.map(v=>v/tot):null;TL.at=new Date();
+  const tot=cnt[0]+cnt[1]+cnt[2];TL.share=tot?cnt.map(v=>v/tot):null;TL.at=new Date();TL.fail=0;
   // 차 나누기: 길 조각마다 (길이 × 막힘 정도)로 무게를 매겨 그만큼 차를 둔다
   const segW=[],acc=[];let sum=0;traffic.roads.forEach(rd=>{if(!rd.cg)return;for(let i=0;i<rd.cg.length;i++){const L=rd.cum[i+1]-rd.cum[i];sum+=L*(rd.cg[i]>=0?TDEN[rd.cg[i]]:TNODATA);acc.push(sum);segW.push([rd,i])}});
   const r=rng(Date.now()%9973);TL.pick=()=>{let lo=0,hi=acc.length-1;const x=r()*sum;while(lo<hi){const m=(lo+hi)>>1;if(acc[m]<x)lo=m+1;else hi=m}const[rd,i]=segW[lo];return[rd,rd.cum[i]+r()*(rd.cum[i+1]-rd.cum[i])]};
   tlPlace(true);
   tlPaint();if(typeof updateOpen==='function'&&signs.length)updateOpen();honest(lastCity)}
- catch(e){console.warn('교통',e);TL.share=null}finally{TL.busy=false}}
+ catch(e){console.warn('교통',e);TL.share=null;TL.fail=(TL.fail||0)+1;TL.next=Date.now()+Math.min(3600000,600000*TL.fail)}finally{TL.busy=false}}
 function tlClear(){traffic.roads.forEach(rd=>{rd.cg=null});TL.pick=null;TL.share=null;TL.est=null;TL.pc=null;let i=0;traffic.cars.forEach(c=>{if(c.bus||c.rt)return;c.hide=i++>=(mobile?800:2600)});tlPaint()}
 // 교통 흐름 색(층): 길 가운데에 원활·서행·정체 색 띠
 function tlPaint(){const on=!!LAY.tflow&&!!TL.share;if(!on){if(G.tflow)G.tflow.visible=false;return}
@@ -628,7 +628,31 @@ function buildLibGlow(){const H=DATA.heroes||[];if(!H.length||G.libGlow)return;c
  H.forEach((h,i)=>{o.position.set(h.x,2.2,-h.y);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.visible=false;m.renderOrder=4;m.frustumCulled=false;world.add(m);G.libGlow=m;if(typeof applyTime==='function')applyTime()}
 async function loadHeroes(){if(!THREE.GLTFLoader)return;buildLibGlow();const ld=new THREE.GLTFLoader();let pack=null;try{const r=await fetch('models-pack.json');if(r.ok)pack=await r.json()}catch(e){}
  const get=(f,ok,_,bad)=>{if(pack&&pack[f]){const b=atob(pack[f]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ld.parse(u.buffer,'',ok,bad)}else ld.load(f,ok,undefined,bad)};
- (DATA.heroes||[]).forEach(m=>get(m.file,g=>{const o=g.scene;o.position.set(m.x,0,-m.y);o.traverse(n=>{if(n.isMesh){n.castShadow=n.receiveShadow=true;const mt=n.material;if(mt&&mt.map)mt.map.encoding=THREE.sRGBEncoding;if(mt&&/teal|glass/i.test(mt.name)){mt.emissive=new THREE.Color(0xffd08a);mt.emissiveIntensity=0;(G.heroGlass=G.heroGlass||[]).push(mt)}}});world.add(o);G.heroes=(G.heroes||[]).concat(o);applyTime()},undefined,e=>console.warn('모형',m.file,e)))}
+ (DATA.heroes||[]).forEach(m=>get(m.file,g=>{const o=g.scene;o.position.set(m.x,0,-m.y);o.traverse(n=>{if(n.isMesh){n.castShadow=n.receiveShadow=true;const mt=n.material;if(mt&&mt.map)mt.map.encoding=THREE.sRGBEncoding;if(mt&&/teal|glass/i.test(mt.name)){mt.emissive=new THREE.Color(0xffd08a);mt.emissiveIntensity=0;(G.heroGlass=G.heroGlass||[]).push(mt)}}});world.add(o);try{heroRoof(o,m)}catch(e){console.warn('옥상',e)}G.heroes=(G.heroes||[]).concat(o);applyTime()},undefined,e=>console.warn('모형',m.file,e)))}
+
+// ---------- 도서관 모형 옥상 꾸미기(연출): 계단실·실외기·환기구·태양광 판. 평평한 지붕 위에만 놓는다 ----------
+const ROOFM={pent:new THREE.MeshStandardMaterial({color:0xe6e2da,roughness:.85}),unit:new THREE.MeshStandardMaterial({color:0xb9bec2,roughness:.6,metalness:.2}),
+ grille:new THREE.MeshStandardMaterial({color:0x4b5258,roughness:.7}),solar:new THREE.MeshStandardMaterial({color:0x1f3550,roughness:.25,metalness:.5}),frame:new THREE.MeshStandardMaterial({color:0xcfd3d6,roughness:.5,metalness:.4})};
+function heroRoof(o,m){o.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(o);const top=bx.max.y,meshes=[];o.traverse(n=>{if(n.isMesh)meshes.push(n)});if(!meshes.length)return;
+ const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),r=rng(([...m.name].reduce((a,c)=>a+c.charCodeAt(0),0))*31+7),pts=[],N=9;
+ const sx=bx.max.x-bx.min.x,sz=bx.max.z-bx.min.z;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=bx.min.x+sx*(.12+.76*i/(N-1)),z=bx.min.z+sz*(.12+.76*j/(N-1));rc.set(new THREE.Vector3(x,top+30,z),dn);const h=rc.intersectObjects(meshes,false)[0];
+  if(h&&h.point.y>top-2.2&&h.point.y<top-.05){// 네 귀퉁이도 지붕인지 봐서 가장자리·난간 위는 뺌
+   let ok=true;for(const[dx,dz]of[[2.4,0],[-2.4,0],[0,2.4],[0,-2.4]]){rc.set(new THREE.Vector3(x+dx,top+30,z+dz),dn);const k=rc.intersectObjects(meshes,false)[0];if(!k||Math.abs(k.point.y-h.point.y)>.3){ok=false;break}}
+   if(ok){const L=o.worldToLocal(h.point.clone());pts.push([L.x,L.y,L.z,h.point.x,h.point.y,h.point.z])}}}
+ if(pts.length<3)return;const g=new THREE.Group(),used=[],free=(x,z,R)=>used.every(u=>Math.hypot(u[0]-x,u[1]-z)>u[2]+R),take=(x,z,R)=>used.push([x,z,R]);
+ const box=(w,h,d,mt,x,y,z,ry=0)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);e.position.set(x,y+h/2,z);e.rotation.y=ry;e.castShadow=e.receiveShadow=true;g.add(e);return e};
+ const sh=pts.slice().sort(()=>r()-.5);const ry=Math.round(r()*2)*Math.PI/2;
+ // 계단실 1
+ {const p=sh[0];box(4.2,2.8,3.4,ROOFM.pent,p[0],p[1],p[2],ry);box(4.5,.18,3.7,ROOFM.frame,p[0],p[1]+2.8,p[2],ry);take(p[0],p[2],3.2)}
+ // 실외기·환기구
+ let nu=0;for(const p of sh){if(nu>=Math.min(5,2+(pts.length>>3)))break;if(!free(p[0],p[2],1.3))continue;const u=box(1.7,1.05,1.1,ROOFM.unit,p[0],p[1],p[2],ry);
+  box(1.5,.05,.9,ROOFM.grille,p[0],p[1]+1.05,p[2],ry);const c=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.08,14),ROOFM.grille);c.position.set(p[0],p[1]+1.12,p[2]);g.add(c);take(p[0],p[2],1.3);nu++}
+ // 태양광 판: 한곳에 두 줄로 모아 깐다(넓은 지붕만). 판 자리마다 지붕인지 다시 본다
+ if(pts.length>=12){const ca=Math.cos(ry),sa=Math.sin(ry),roofAt=(wx,wz,y0)=>{rc.set(new THREE.Vector3(wx,top+30,wz),dn);const k=rc.intersectObjects(meshes,false)[0];return k&&Math.abs(k.point.y-y0)<.25};
+  for(const p of sh){if(!free(p[0],p[2],5))continue;const cells=[];for(let a=-1;a<=1;a++)for(let b=0;b<2;b++){const lx=a*2.9,lz=b*2.1,dx=lx*ca+lz*sa,dz=-lx*sa+lz*ca;if(roofAt(p[3]+dx,p[5]+dz,p[4])&&roofAt(p[3]+dx+1.6,p[5]+dz,p[4])&&roofAt(p[3]+dx-1.6,p[5]+dz,p[4]))cells.push([p[0]+dx,p[2]+dz])}
+   if(cells.length<4)continue;cells.forEach(([x,z])=>{const pn=new THREE.Mesh(new THREE.BoxGeometry(2.7,.07,1.6),ROOFM.solar);pn.position.set(x,p[1]+.62,z);pn.rotation.set(-.38,ry,0,'YXZ');pn.castShadow=true;g.add(pn);box(2.7,.45,.08,ROOFM.frame,x,p[1],z+.55*ca,ry)});take(p[0],p[2],5);break}}
+ o.add(g);(G.heroRoofs=G.heroRoofs||[]).push(g)}
 
 // ---------- 상동도서관 앞 두 사람(연출, 특정 인물 아님): 키 큰 20대 남녀, 책을 든 모습 ----------
 function buildPair(){const h=(DATA.heroes||[]).find(x=>/상동/.test(x.name));if(!h)return;const g=new THREE.Group(),M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
@@ -1002,7 +1026,7 @@ function applyLOD(dist){const q=QL[qLevel],far=dist>5000?q.tree[2]:dist>1800?q.t
 let curLib=null;function setHash(l){curLib=l||null}
 let qrLib=null;function openShare(){const u=location.origin+location.pathname+(curLib?'#lib='+encodeURIComponent(curLib.id):'');$('#shareUrl').value=u;$('#share').style.display='block';const q=$('#qr');q.innerHTML='';
  const draw=()=>{try{new QRCode(q,{text:u,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR을 만들지 못했습니다'}};
- if(window.QRCode)draw();else{if(!qrLib){qrLib=document.createElement('script');qrLib.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';document.head.appendChild(qrLib)}qrLib.addEventListener('load',draw,{once:true});qrLib.addEventListener('error',()=>q.textContent='QR 도구를 불러오지 못했습니다. 주소를 복사해 쓰세요.',{once:true})}}
+ if(window.QRCode)draw();else if(qrLib&&qrLib.dataset.bad){q.textContent='QR 도구를 불러오지 못했습니다. 주소를 복사해 쓰세요.'}else{if(!qrLib){qrLib=document.createElement('script');qrLib.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';document.head.appendChild(qrLib)}qrLib.addEventListener('load',draw,{once:true});qrLib.addEventListener('error',()=>{qrLib.dataset.bad=1;q.textContent='QR 도구를 불러오지 못했습니다. 주소를 복사해 쓰세요.'},{once:true})}}
 document.addEventListener('click',e=>{if(e.target.id==='shareBtn')openShare()});
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#shareUrl').value);$('#copy').textContent='복사됨'}catch(e){$('#shareUrl').select()}};
 $('#shareX').onclick=()=>{$('#share').style.display='none';$('#copy').textContent='주소 복사'};
@@ -1188,7 +1212,7 @@ Promise.all([getCity(),greensP]).then(([c,gr])=>{if(c){c.gr=gr;lastCity=c;buildC
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=3832db5-1797492341';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=c520b6e-1797553145';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1196,6 +1220,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=3832db5-1797492341" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
+<script src="music.js?v=c520b6e-1797553145" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
 </body>
 </html>
