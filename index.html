@@ -295,7 +295,7 @@ async function getCity(){
  catch(e){return null}}
 
 // 나무·조경 공개 자료(web/greens.json, src/prep_greens.py): 숲 종류(활엽·침엽·혼효)·풀밭 구역·실제 가로수 위치와 수종
-const greensP=fetch('greens.json').then(r=>r.ok?r.json():null).catch(()=>null);
+const greensP=fetch('greens.json').then(r=>r.ok?r.json():null).then(J=>{if(J&&J.enc==='d1')['f','g'].forEach(k=>(J[k]||[]).forEach(row=>{const a=row[1];for(let i=2;i<a.length;i++)a[i]+=a[i-2]}));return J}).catch(()=>null);
 const G={green:[],roofs:[]};let trees=null;const libMesh={};
 // ---------- 차·버스(연출): 큰길(폭 10 m 이상)을 따라 움직인다. 실제 교통량 아님 ----------
 const traffic={cars:[],mesh:null,bus:null,roads:[]};let follow=null;
@@ -626,9 +626,11 @@ function buildCity0(c){
 function buildLibGlow(){const H=DATA.heroes||[];if(!H.length||G.libGlow)return;const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),g=x.createRadialGradient(64,64,8,64,64,64);g.addColorStop(0,'rgba(255,150,50,.7)');g.addColorStop(.5,'rgba(255,120,40,.25)');g.addColorStop(1,'rgba(255,110,30,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
  const pg=new THREE.PlaneGeometry(120,120);pg.rotateX(-Math.PI/2);const m=new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0}),H.length),o=new THREE.Object3D();
  H.forEach((h,i)=>{o.position.set(h.x,2.2,-h.y);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.visible=false;m.renderOrder=4;m.frustumCulled=false;world.add(m);G.libGlow=m;if(typeof applyTime==='function')applyTime()}
+// 모형 이름(부천시립상동도서관)에 맞는 도서관 자료. 문 닫은 시간엔 유리창 불빛을 낮춘다
+function heroLib(nm){const k=nm.replace('부천시립','');return (DATA.libs.libraries||[]).find(l=>l.name===k||l.name===nm)||null}
 async function loadHeroes(){if(!THREE.GLTFLoader)return;buildLibGlow();const ld=new THREE.GLTFLoader();let pack=null;try{const r=await fetch('models-pack.json');if(r.ok)pack=await r.json()}catch(e){}
  const get=(f,ok,_,bad)=>{if(pack&&pack[f]){const b=atob(pack[f]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ld.parse(u.buffer,'',ok,bad)}else ld.load(f,ok,undefined,bad)};
- (DATA.heroes||[]).forEach(m=>get(m.file,g=>{const o=g.scene;o.position.set(m.x,0,-m.y);o.traverse(n=>{if(n.isMesh){n.castShadow=n.receiveShadow=true;const mt=n.material;if(mt&&mt.map)mt.map.encoding=THREE.sRGBEncoding;if(mt&&/teal|glass/i.test(mt.name)){mt.emissive=new THREE.Color(0xffd08a);mt.emissiveIntensity=0;(G.heroGlass=G.heroGlass||[]).push(mt)}}});world.add(o);try{heroRoof(o,m)}catch(e){console.warn('옥상',e)}G.heroes=(G.heroes||[]).concat(o);applyTime()},undefined,e=>console.warn('모형',m.file,e)))}
+ (DATA.heroes||[]).forEach(m=>get(m.file,g=>{const o=g.scene;o.position.set(m.x,0,-m.y);o.traverse(n=>{if(n.isMesh){n.castShadow=n.receiveShadow=true;const mt=n.material;if(mt&&mt.map)mt.map.encoding=THREE.sRGBEncoding;if(mt&&/teal|glass/i.test(mt.name)){mt.emissive=new THREE.Color(0xffd08a);mt.emissiveIntensity=0;mt.userData.lib=heroLib(m.name);(G.heroGlass=G.heroGlass||[]).push(mt)}}});world.add(o);try{heroRoof(o,m)}catch(e){console.warn('옥상',e)}G.heroes=(G.heroes||[]).concat(o);applyTime()},undefined,e=>console.warn('모형',m.file,e)))}
 
 // ---------- 도서관 모형 옥상 꾸미기(연출): 계단실·실외기·환기구·태양광 판. 평평한 지붕 위에만 놓는다 ----------
 const ROOFM={pent:new THREE.MeshStandardMaterial({color:0xe6e2da,roughness:.85}),unit:new THREE.MeshStandardMaterial({color:0xb9bec2,roughness:.6,metalness:.2}),
@@ -827,7 +829,7 @@ function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[s
  const skyS=sky.clone().convertLinearToSRGB();S.background=skyS;S.fog.color.copy(sky);$('#stage').style.background='#'+skyS.getHexString();
  wallMat.emissiveIntensity=libWall.emissiveIntensity=Math.max(0,dark-.15)*6;(G.markWalls||[]).forEach(w=>w.emissiveIntensity=wallMat.emissiveIntensity*.8);
  if(G.lampMat){const n=Math.max(0,dark-.25)/.75;G.lampMat.emissiveIntensity=n*3;G.poolMat.opacity=n*.9;G.pool.visible=n>0}
- if(G.heroGlass){const n=Math.max(0,dark-.15);G.heroGlass.forEach(m=>m.emissiveIntensity=n*.55)}
+ if(G.heroGlass){const n=Math.max(0,dark-.15);G.heroGlass.forEach(m=>{const o=m.userData.lib?openNow(m.userData.lib):null;m.emissiveIntensity=n*(o===false?.1:.55)})}
  if(G.fairy){const n=Math.max(0,dark-.25)/.75;G.fairy.visible=n>0;const fc=G.fairy.geometry.attributes.position.count;G.fairy.geometry.setDrawRange(0,typeof qLevel!=='undefined'&&qLevel==='low'?fc/3|0:fc);G.fairyN=n}if(G.libGlow){const n=Math.max(0,dark-.2)/.8;G.libGlow.visible=n>0;G.libGlow.material.opacity=n*.55}
  if(traffic.lights){const n=Math.max(0,dark-.25)/.75;traffic.night=n>0;traffic.beam.material.opacity=n*.75}if(G.roadMat){G.roadBase=[Math.max(0,dark-.3)*.03,Math.max(0,dark-.3)*.012];G.roadMat.emissiveIntensity=G.roadBase[0];G.roadMat2.emissiveIntensity=G.roadBase[1]}
  R.toneMappingExposure=1.0;if(typeof updateOpen==='function'&&signs.length)updateOpen();
@@ -1197,7 +1199,7 @@ window.addEventListener('error',e=>showErr(e.error||e.message));window.addEventL
 applyTime();
 requestAnimationFrame(frame);
 // ---------- 인근 시: 부천 둘레 약 2 km 를 옅은 회색으로(길이 경계에서 끊겨 보이지 않게). PC 만, 도시 다 그린 뒤 ----------
-function loadOuter(){if(mobile)return;fetch('outer.json').then(r=>r.ok?r.json():null).then(o=>{if(!o)return;const grp=new THREE.Group();grp.name='outer';
+function loadOuter(){if(mobile)return;fetch('outer.json').then(r=>r.ok?r.json():null).then(o=>{if(!o)return;if(o.enc==='d10'){const U=(a,s)=>{for(let i=s+2;i<a.length;i++)a[i]+=a[i-2];for(let i=s;i<a.length;i++)a[i]/=10};U(o.ring,0);o.r.forEach(a=>U(a,1));o.b.forEach(a=>U(a,1))}const grp=new THREE.Group();grp.name='outer';
  const rs=o.ring,sh=new THREE.Shape();for(let i=0;i<rs.length;i+=2)i?sh.lineTo(rs[i],rs[i+1]):sh.moveTo(rs[i],rs[i+1]);
  const gg=new THREE.ShapeGeometry(sh);gg.rotateX(-Math.PI/2);const gm=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({color:0xdfe1e2}));gm.position.y=-.6;gm.receiveShadow=true;grp.add(gm);
  grp.add(ribbonMesh(o.r.map(r=>[r[0],r.slice(1)]),-.3,new THREE.MeshLambertMaterial({color:0xc9ccd0})));
@@ -1212,7 +1214,7 @@ Promise.all([getCity(),greensP]).then(([c,gr])=>{if(c){c.gr=gr;lastCity=c;buildC
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=c520b6e-1797553145';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=76b2732-1797638483';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1220,6 +1222,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=c520b6e-1797553145" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
+<script src="music.js?v=76b2732-1797638483" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
 </body>
 </html>
