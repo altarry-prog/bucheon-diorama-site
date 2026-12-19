@@ -7,7 +7,7 @@
 <meta name="claude:search" content="부천시 전체를 미니어처 디오라마처럼 세운 3D 지도입니다. 실제 건물 윤곽, 길과 철도, 하천, 공원 숲 위에 공공도서관과 작은도서관이 표시되고, 계절과 시간 막대를 움직이면 햇빛과 그림자, 밤의 창문 불빛과 나무 색이 바뀝니다. 도서관을 누르면 개관·규모·운영 정보와 출처가 뜹니다. 디오라마, 3D 도시 지도, 미니어처 도시.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="ask.js?v=c2adbc1-1797668992" async></script>
+<script src="ask.js?v=3358223-1797670242" async></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#e2eef3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0b1620);--ink:light-dark(#0f1d26,#e8f1f5);--mute:light-dark(#4a5f6a,#9db3be);--card:light-dark(#ffffff,#122431);--line:light-dark(#d5e1e6,#22394a);--pub:#2b6cff;--sm:#ff2e7e;--warn:#ffb000}
@@ -43,7 +43,7 @@ header p{display:none}
 #ctl button{min-height:34px;height:34px;padding:0 12px;border-radius:17px;font-size:13px;font-weight:600;background:rgba(255,255,255,.94);box-shadow:0 3px 10px rgba(15,29,38,.16)}#ctl button i{font-style:normal}#ctl button[aria-pressed=true],#ctl button[aria-expanded=true]{background:#0f1d26;color:#fff}
 @media(max-width:600px){#ctl .lng{display:none}#ctl button{padding:0 11px}}
 #ctl>*{pointer-events:auto}
-@media(max-height:520px){#ctl{padding:5px!important;bottom:6px}#ctl button,#find{min-height:32px!important;font-size:13px!important;padding-top:0;padding-bottom:0}#top h1,header h1{font-size:16px!important}}
+@media(max-height:520px){#ctl{padding:5px!important;bottom:6px}#ctl button,#find{min-height:32px!important;font-size:13px!important;padding-top:0;padding-bottom:0}#find{font-size:16px!important}#top h1,header h1{font-size:16px!important}}
 .row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
 button{font:inherit;font-size:15px;min-height:42px;padding:0 14px;border-radius:21px;border:0;background:#fff;color:#0f1d26;cursor:pointer;flex:none;box-shadow:0 1px 2px rgba(15,29,38,.12);transition:background .15s,transform .1s}button:hover{background:#eef3f5}button:active{transform:scale(.97)}
@@ -112,7 +112,7 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
  header{max-width:calc(100% - 68px)!important}
  #panelBtn{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:22px;font-size:18px}#panelBtn .pbt{display:none}
  #ctl{left:8px;bottom:8px;max-width:calc(100% - 64px)}
- .time,#find{min-height:38px;font-size:14px}
+ .time{min-height:38px;font-size:14px}#find{min-height:38px;font-size:16px}
  #mapLeg{left:8px!important;bottom:50px!important;max-width:calc(100% - 64px)!important}
  header{left:8px;top:8px;max-width:calc(100% - 16px);padding:10px 12px 8px}
  #open small{display:none}
@@ -1220,6 +1220,8 @@ let anim=null;
 function showHint(){if(localStorage.getItem('dioHint'))return;const h=$('#hint');h.innerHTML=mobile?'한 손가락으로 끌면 지도 이동<br>두 손가락으로 벌리면 확대, 비틀면 회전':'왼쪽 버튼으로 끌면 지도 이동<br>오른쪽 버튼으로 끌면 회전, 휠로 확대';h.hidden=false;const off=()=>{h.style.opacity=0;setTimeout(()=>h.hidden=true,500);localStorage.setItem('dioHint','1');removeEventListener('pointerdown',off,true)};setTimeout(()=>addEventListener('pointerdown',off,true),300);setTimeout(off,7000)}
 function tour(quiet){if(!quiet)showHint();if(!views._tour)return;go('_tour');setTimeout(()=>{O.autoRotate=true;O.autoRotateSpeed=.35},1600);const stop=e=>{if(e&&e.target&&e.target.closest&&e.target.closest('#intro'))return;O.autoRotate=false;['pointerdown','wheel','keydown'].forEach(e=>removeEventListener(e,stop,true))};['pointerdown','wheel','keydown'].forEach(e=>addEventListener(e,stop,true))}
 function go(k,instant){const v=views[k];if(!v)return;const t=new THREE.Vector3(...v.t);t.y+=hz(t.x,t.z)*terrE(v.d);const pol=v.a,dir=new THREE.Vector3(Math.sin(pol)*.3,Math.cos(pol),Math.sin(pol)).normalize();
+ // 휴대폰 세로 화면은 아래 정보 창이 화면 절반을 덮는다 → 도서관이 창 위(화면 위쪽)에 보이게 보는 곳을 카메라 쪽으로 당김(2026-12-19)
+ if(mobile&&k==='_f'&&innerHeight>innerWidth){const hv=new THREE.Vector3(dir.x,0,dir.z).normalize();t.addScaledVector(hv,v.d*(window.__fShift??.3))}
  const p=t.clone().add(dir.multiplyScalar(v.d*Math.max(1,1.1/C.aspect)));
  document.querySelectorAll('#btns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
  if(instant||matchMedia('(prefers-reduced-motion:reduce)').matches){C.position.copy(p);O.target.copy(t);return}
@@ -1796,7 +1798,7 @@ Promise.all([getCity(),greensP,ppP,terrP,lampP,lsP,roadsP]).then(([c,gr,pp,_t,lm
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=c2adbc1-1797668992';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=3358223-1797670242';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1804,6 +1806,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=c2adbc1-1797668992" data-host="header h1" data-style="margin-left:8px" defer></script>
+<script src="music.js?v=3358223-1797670242" data-host="header h1" data-style="margin-left:8px" defer></script>
 </body>
 </html>
