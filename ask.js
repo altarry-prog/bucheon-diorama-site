@@ -2,7 +2,10 @@
    결정 #218(2026-12-18, 1안): 한 칸씩, 틀리지 않게. 지금은 1단계 '가까운 도서관 — 오늘 ○시까지' 목록 하나만 낸다.
    - 시간은 정기 휴관·운영시간·공휴일(규정)로만 계산한다. 임시 휴관은 사람이 확인한 표(closures.json)에 있는 것만 칠한다.
    - 휴관·휴실 공지는 제목 그대로 원문으로 잇기만 한다(날짜를 뽑아 칠하지 않음).
-   - 프로그램(3단계)·책 찾기(4단계)는 직원 시범·허락 뒤에 STEPS 에 더해 켠다(코드는 남겨 둠).
+   - 프로그램(3단계)은 직원 시범·허락 뒤에 STEPS 에 더해 켠다(코드는 남겨 둠).
+   - 책 찾기(2026-12-19 사용자 결정으로 시험판 앞당김): 이용자 브라우저가 통합 검색(alpasq.bcl.go.kr)의 검색 창구에
+     바로 물어 지금 이 순간의 소장·대출 상태를 도서관별로 보여 주고 지도 이름표에 표시한다. 서버·저장 없음.
+     누리집 내부 창구라 바뀌면 조용히 '누리집에서 보기' 연결로 물러난다. 빌리는 방법(직접·상호대차)은 이용자가 고른다.
    3D 자료 없이 ask.json(약 80KB)만 읽어 먼저 답한다. 내 위치는 단추를 누를 때만 묻고 저장하지 않는다.
    쓰는 법: <div data-ask-buttons></div> 를 두고 ask.js 를 읽으면 단추가 채워진다.
             window.AskUI.onLib = id => { ...지도에서 그 도서관 보여 주기... }  */
@@ -11,7 +14,8 @@
   const BASE = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DAY = '일월화수목금토';
-  const STEPS = ['open'];
+  const STEPS = ['open', 'book'];
+  let BK = { q: '', busy: false, err: '', groups: null, sel: 0, at: 0, total: 0 };
   let D = null, loading = null, here = null, hereName = '', sheet = null, lastFocus = null, view = 'open';
 
   // ---------- 모양 ----------
@@ -53,6 +57,9 @@
 #askSheet form{display:flex;gap:6px}#askSheet form input{flex:1}#askSheet form button{border:0;background:#0f1d26;color:#fff;border-radius:12px;min-height:44px;padding:0 16px;font:inherit;font-weight:700;cursor:pointer}
 #askSheet .ak-h3{font-size:.95em;margin:16px 0 6px}
 #askSheet .ak-day{font-size:.85em;font-weight:700;color:#2b4a5c;margin:12px 0 4px}
+#askSheet .ak-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#askSheet .ak-chips button{border:1px solid #cdd9df;background:#fff;color:#0f1d26;border-radius:12px;min-height:40px;padding:4px 10px;font:inherit;font-size:.85em;text-align:left;cursor:pointer;max-width:100%}#askSheet .ak-chips button[aria-pressed=true]{background:#0f1d26;color:#fff;border-color:#0f1d26}
+#askSheet .ak-bk{display:flex;gap:10px;align-items:flex-start;margin:10px 0}#askSheet .ak-bk img{width:54px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25);flex:none}
+#askSheet .ak-map{width:100%;margin:6px 0 10px;border:0;background:#0f1d26;color:#fff;border-radius:12px;min-height:46px;font:inherit;font-weight:700;cursor:pointer}
 #askSheet :focus-visible{outline:3px solid #ff2e7e;outline-offset:2px}
 #askScrim{position:fixed;inset:0;z-index:39;background:rgba(15,29,38,.28);display:none}#askScrim.on{display:block}
 @media(prefers-reduced-motion:reduce){#askSheet{transition:none}}`;
@@ -183,7 +190,9 @@
   function render() {
     const bd = sheet.querySelector('#akBody');
     if (view === 'open') bd.innerHTML = rOpen(); else if (view === 'prog') bd.innerHTML = rProg(); else bd.innerHTML = rBook();
-    const f = bd.querySelector('form'); if (f) f.onsubmit = e => { e.preventDefault(); const q = f.q.value.trim(); if (!q) { f.q.focus(); return; } window.open(D.book + encodeURIComponent(q), '_blank', 'noopener'); };
+    const f = bd.querySelector('form'); if (f) f.onsubmit = e => { e.preventDefault(); const q = f.q.value.trim(); if (!q) { f.q.focus(); return; } bookSearch(q); };
+    bd.querySelectorAll('[data-bkg]').forEach(b => b.onclick = () => { BK.sel = +b.dataset.bkg; markMap(); render(); });
+    const all = bd.querySelector('[data-bkmap]'); if (all) all.onclick = () => { close(); const f = window.__askBookFit; if (f) f(); };
   }
   // 그 관의 최근 휴관·휴실 공지: 제목 그대로 원문 연결 + 처음 본 날
   const nLink = n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="ak-sm" style="display:inline">(${esc(md(n.seen))} 올라옴)</span>`;
@@ -241,18 +250,101 @@ ${noticeLinks(l)}
     h += `<p class="ak-foot">시립도서관 누리집 강좌 목록 ${esc(D.asof.programs || '')} 기준이에요. 신청 상태는 바뀔 수 있으니 제목을 눌러 누리집에서 확인하고 신청해 주세요. 작은도서관 자체 행사는 아직 들어 있지 않아요.</p>`;
     return h;
   }
+  // ---------- 책 찾기(실시간) ----------
+  // 통합 검색 도서관 이름(관리 코드) → 지도 자료 이름. 이름이 크게 다른 곳만 따로 적는다.
+  const BK_ALIAS = { '중앙공원숲속작은': '숲속작은', '신나는가족작은': '약대신나는가족', '시온고등학교열린작은': '시온열린작은', '상동어울마당작은': '상동어울마당작은', '행복한작은': '행복한작은' };
+  const nk = t => String(t || '').replace(/^부천시립|^부천시/, '').replace(/\s+/g, '').replace(/도서관$/, '').replace(/작은$/, '작은');
+  function libOf(name) {
+    if (/^스마트도서관/.test(name)) return null;   // 역 안 무인 대출기: 지도 자리 없음
+    const want = nk(name), a = BK_ALIAS[want] || want;
+    return D.libs.find(l => nk(l.name) === a) || D.libs.find(l => nk(l.name).replace(/작은$/, '') === a.replace(/작은$/, ''))
+      || (a.length >= 3 ? D.libs.find(l => nk(l.name).includes(a.replace(/작은$/, '')) || a.includes(nk(l.name).replace(/작은$/, ''))) : null);
+  }
+  let LIBNAMES = null;   // 관리 코드 → 정식 이름(통합 검색이 알려 줌, 한 번만)
+  async function libNames() {
+    if (LIBNAMES) return LIBNAMES;
+    try { const j = await (await fetch('https://alpasq.bcl.go.kr/api/common/libraryInfo?nationYn=N')).json(); LIBNAMES = Object.fromEntries((j.contents.libList || []).map(x => [x.manageCode, x.libName])); }
+    catch (e) { LIBNAMES = {}; }
+    return LIBNAMES;
+  }
+  const clean = t => String(t || '').replace(/<[^>]+>/g, '').trim();
+  // 큰글자책·권 번호·부제는 떼고 같은 책으로 묶는다(이용자는 '그 책'을 찾음, 판·권은 목록 글자로 남김)
+  const baseTitle = t => clean(t).replace(/^\s*[(\[][^)\]]*[)\]]\s*/, '').split(/\s*[:=/]\s*/)[0].replace(/[.,]\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim();
+  const baseAuthor = a => clean(a).replace(/[\[\]()]/g, ' ').split(/[,;]/)[0].replace(/\s+(지음|글|저|공저|지은이|옮김|그림|엮음|원작|제작|외)(\s.*)?$/, '').replace(/\s+/g, ' ').trim();
+  const dueTxt = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
+  async function bookSearch(q) {
+    BK = { q, busy: true, err: '', groups: null, sel: 0, at: 0, total: 0 }; render();
+    try {
+      const [res, names] = await Promise.all([
+        fetch('https://alpasq.bcl.go.kr/api/search', { method: 'POST', body: new URLSearchParams({ searchKeyword: q, display: '200' }) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+        libNames()]);
+      if (!res || !res.contents || res.result?.code !== 'Y') throw new Error(res?.result?.message || '응답 모양이 다름');
+      const list = (res.contents.bookList || []).filter(b => !/^E[BE]$/.test(b.pubFormCode || ''));
+      // 같은 책(제목 앞부분+지은이)끼리 묶는다. 판·권이 달라도 이용자는 '그 책'을 찾으므로 한 묶음.
+      const G = new Map();
+      list.forEach(b => {
+        const key = baseTitle(b.originalTitle || b.title).replace(/\s/g, '') + '|' + baseAuthor(b.originalAuthor || b.author).replace(/\s/g, '');
+        if (!G.has(key)) G.set(key, { title: baseTitle(b.originalTitle || b.title), author: baseAuthor(b.originalAuthor || b.author), publisher: clean(b.originalPublisher || b.publisher), cover: b.coverYn === 'Y' ? b.coverUrl : '', items: [] });
+        G.get(key).items.push(b);
+      });
+      const groups = [...G.values()].sort((a, b) => b.items.length - a.items.length);
+      groups.forEach(g => {
+        const byLib = new Map();
+        g.items.forEach(b => {
+          const full = names[b.manageCode] || b.libName, k = b.manageCode || b.libName;
+          if (!byLib.has(k)) byLib.set(k, { name: full, short: b.libName, group: b.groupName, lib: libOf(full), ok: 0, out: 0, other: 0, due: '', why: new Set(), shelf: new Set() });
+          const r = byLib.get(k);
+          if (b.loanStatus === '대출가능') { r.ok++; if (b.shelfLocName) r.shelf.add(b.shelfLocName); }
+          else if (b.returnPlanDate) { r.out++; const d = b.returnPlanDate.replace(/\./g, '-'); if (!r.due || d < r.due) r.due = d; }
+          else { r.other++; if (b.workingStatus) r.why.add(b.workingStatus); }
+        });
+        g.libs = [...byLib.values()];
+      });
+      BK = { q, busy: false, err: '', groups, sel: 0, at: Date.now(), total: res.contents.totalCount || list.length };
+    } catch (e) { BK = { q, busy: false, err: String(e && e.message || e), groups: null, sel: 0, at: 0, total: 0 }; }
+    markMap(); if (sheet && view === 'book') render();
+  }
+  // 지도 이름표에 표시: {도서관 id: {ok, out, due}}
+  function markMap() {
+    const f = window.__askBook; if (!f) return;
+    const g = BK.groups && BK.groups[BK.sel]; if (!g) { f(null); return; }
+    const h = {}; g.libs.forEach(r => { if (r.lib) h[r.lib.id] = { ok: r.ok, out: r.out, due: r.due }; }); f(h, g.title, { ok: g.libs.filter(r => r.ok).length, all: g.libs.length });
+  }
   function rBook() {
-    return `<form role="search"><input name="q" type="search" placeholder="책 제목이나 지은이" aria-label="책 제목이나 지은이" enterkeyhint="search" autocomplete="off"><button type="submit">찾기</button></form>
-<p class="ak-sm" style="margin-top:8px">부천시립도서관 누리집의 소장 자료 검색이 새 창으로 열려요. 어느 도서관에 있는지, 지금 빌릴 수 있는지 거기서 바로 보여요.</p>
-<h3 class="ak-h3">가까운 도서관에 없으면</h3>
-<ul class="ak-list"><li class="ak-it"><b>상호대차</b><span class="ak-sm">다른 시립도서관 책을 내가 고른 도서관에서 받을 수 있어요. 누리집에 로그인해 신청합니다. 한 사람 5권까지이고, 받을 도서관에 같은 책이 있으면 신청할 수 없어요.</span></li>
+    const t = kst();
+    let h = `<form role="search"><input name="q" type="search" value="${esc(BK.q)}" placeholder="책 제목이나 지은이" aria-label="책 제목이나 지은이" enterkeyhint="search" autocomplete="off"><button type="submit">찾기</button></form>`;
+    const offLink = BK.q ? `<a href="${esc(D.book + encodeURIComponent(BK.q))}" target="_blank" rel="noopener">누리집 검색에서 보기 ↗</a>` : '';
+    if (BK.busy) h += '<p>도서관마다 찾아보는 중…</p>';
+    else if (BK.err) h += `<p class="ak-warn">지금은 바로 확인하지 못했어요. ${offLink || ''}</p>`;
+    else if (BK.groups && !BK.groups.length) h += `<p>부천시립도서관 통합 검색에 「${esc(BK.q)}」 책이 없어요. 제목을 줄이거나 지은이로 찾아보세요.</p>`;
+    else if (BK.groups) {
+      const gs = BK.groups, g = gs[BK.sel], at = new Date(BK.at + 9 * 3600e3);
+      if (gs.length > 1) h += `<p class="ak-sm" style="margin:10px 0 0">어느 책인가요? (${gs.length}종${BK.total > 200 ? ', 앞 200권 안에서' : ''})</p><div class="ak-chips">${gs.slice(0, 8).map((x, i) => `<button type="button" data-bkg="${i}" aria-pressed="${i === BK.sel}">${esc(x.title)}<span class="ak-sm" style="display:inline;color:inherit;opacity:.75"> · ${esc(x.author.slice(0, 14))} · ${x.items.length}권</span></button>`).join('')}</div>`;
+      const ok = g.libs.filter(r => r.ok), out = g.libs.filter(r => !r.ok);
+      const dist = r => here && r.lib ? km(here, r.lib) : null;
+      const srt = a => a.map(r => [r, dist(r)]).sort((x, y) => (x[1] ?? 99) - (y[1] ?? 99) || (y[0].group === '시립도서관') - (x[0].group === '시립도서관'));
+      const item = ([r, d]) => `<li class="ak-it"><b>${esc(r.lib ? nm(r.lib) : r.name)}</b> ${d != null ? `<span class="ak-sm" style="display:inline">${kmTxt(d)}</span>` : ''}
+<span class="ak-sm">${r.ok ? `<span class="ak-st o">● 지금 빌릴 수 있음</span>${r.ok}권${r.shelf.size ? ' · ' + esc([...r.shelf].join(', ')) : ''}` : r.out ? `<span class="ak-st c">대출 중</span>${r.due ? `가장 빠른 반납 예정 ${esc(dueTxt(r.due))}` : ''}` : `<span class="ak-st w">지금 못 빌림</span>${esc([...r.why].join(', '))}`}${r.ok && r.out ? ` · 대출 중 ${r.out}권` : ''}</span>
+${r.lib ? `<button type="button" class="ak-go" data-lib="${esc(r.lib.id)}">지도에서 보기</button>` : `<span class="ak-sm">${esc(r.group || '')} · 지도에 자리 없음</span>`}</li>`;
+      h += `<div class="ak-bk">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${esc(g.title)}</b><span class="ak-sm">${esc(g.author)} · ${esc(g.publisher)}</span>
+<span class="ak-sm">${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')} 지금 기준 · 빌릴 수 있는 곳 <b>${ok.length}</b> / 가진 곳 ${g.libs.length}</span></div></div>`;
+      h += whereBar();
+      if (window.__askBookFit && g.libs.some(r => r.lib)) h += `<button type="button" class="ak-map" data-bkmap>📍 지도에서 이 책 있는 도서관 보기</button>`;
+      h += ok.length ? `<ul class="ak-list">${srt(ok).map(item).join('')}</ul>` : '<p>지금은 모두 대출 중이에요.</p>';
+      if (out.length) h += `<details${ok.length ? '' : ' open'}><summary>대출 중이거나 못 빌리는 곳 ${out.length}곳</summary><ul class="ak-list">${srt(out).map(item).join('')}</ul></details>`;
+      h += `<p class="ak-sm" style="margin-top:10px">${offLink}</p>`;
+    } else h += `<p class="ak-sm" style="margin-top:8px">제목이나 지은이를 넣으면 부천시립도서관(시립·작은·스마트도서관)에 지금 있는지, 빌릴 수 있는지 도서관마다 보여 드리고 지도에도 표시해요.</p>`;
+    h += `<h3 class="ak-h3">빌리는 방법은 골라서</h3>
+<ul class="ak-list"><li class="ak-it"><b>직접 가서 빌리기</b><span class="ak-sm">"지금 빌릴 수 있음"은 검색한 순간 기준이에요. 가는 사이 다른 분이 빌릴 수 있어요.</span></li>
+<li class="ak-it"><b>상호대차</b><span class="ak-sm">다른 시립도서관 책을 내가 고른 도서관에서 받을 수 있어요. 누리집에 로그인해 신청합니다. 한 사람 5권까지이고, 받을 도서관에 같은 책이 있으면 신청할 수 없어요.</span></li>
 <li class="ak-it"><b>모두 대출 중이면</b><span class="ak-sm">누리집에서 예약해 두면 반납될 때 알려 줘요.</span></li>
 <li class="ak-it"><b>부천에 없는 책이면</b><span class="ak-sm">희망도서 신청이나 책바다(다른 지역 도서관에서 빌리기)를 안내데스크에 물어보세요.</span></li></ul>
-<p class="ak-foot">회원 한도·연체 여부는 도서관 안내데스크에서 확인해 드려요. 검색어는 누리집으로만 넘어가고 이 화면은 저장하지 않아요.</p>`;
+<p class="ak-foot">소장·대출 상태는 <a href="https://alpasq.bcl.go.kr" target="_blank" rel="noopener">부천시립도서관 통합 검색</a>에 이 기기가 직접 물어 받은 것이에요(시험판). 검색어는 통합 검색으로만 가고 이 사이트는 저장하지 않아요. 회원 한도·연체 여부는 안내데스크에서 확인해 드려요.</p>`;
+    return h;
   }
 
   // ---------- 단추 ----------
-  const BTN = [['open', '🕘', '가까운 도서관, 오늘 몇 시까지?', '정기 휴관·운영시간 기준 · 휴관 공지 연결'], ['prog', '📅', '이번 주 우리 동네 프로그램', '강좌·행사, 가까운 도서관 순'], ['book', '📖', '이 책 어디 있어?', '시립도서관 소장 검색·상호대차']].filter(b => STEPS.includes(b[0]));
+  const BTN = [['open', '🕘', '가까운 도서관, 오늘 몇 시까지?', '정기 휴관·운영시간 기준 · 휴관 공지 연결'], ['prog', '📅', '이번 주 우리 동네 프로그램', '강좌·행사, 가까운 도서관 순'], ['book', '📖', '이 책 어디 있어?', '지금 빌릴 수 있는 도서관을 지도에']].filter(b => STEPS.includes(b[0]));
   function fill(el) {
     const mini = el.classList.contains('mini'), tiles = el.classList.contains('tiles');
     el.classList.add('askBtns'); el.setAttribute('role', 'group'); el.setAttribute('aria-label', '자주 찾는 것');
@@ -266,6 +358,6 @@ ${noticeLinks(l)}
     // 첫 화면이 뜬 뒤 쉬는 틈에 자료를 미리 받는다(작음)
     (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => load().catch(() => { }));
   }
-  window.AskUI = { open, close, load, onLib: null, _t: { dayInfo, nowInfo, soon, kst } };
+  window.AskUI = { open, close, load, onLib: null, bookSearch, _t: { dayInfo, nowInfo, soon, kst, libOf: n => libOf(n) } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
