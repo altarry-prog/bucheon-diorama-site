@@ -7,7 +7,7 @@
 <meta name="claude:search" content="부천시 전체를 미니어처 디오라마처럼 세운 3D 지도입니다. 실제 건물 윤곽, 길과 철도, 하천, 공원 숲 위에 공공도서관과 작은도서관이 표시되고, 계절과 시간 막대를 움직이면 햇빛과 그림자, 밤의 창문 불빛과 나무 색이 바뀝니다. 도서관을 누르면 개관·규모·운영 정보와 출처가 뜹니다. 디오라마, 3D 도시 지도, 미니어처 도시.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="ask.js?v=edeaf64-1797663559" async></script>
+<script src="ask.js?v=1e2b709-1797665550" async></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#e2eef3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0b1620);--ink:light-dark(#0f1d26,#e8f1f5);--mute:light-dark(#4a5f6a,#9db3be);--card:light-dark(#ffffff,#122431);--line:light-dark(#d5e1e6,#22394a);--pub:#2b6cff;--sm:#ff2e7e;--warn:#ffb000}
@@ -334,9 +334,9 @@ function terrTess(g,tol,mL){if(!TERR.ok)return g;tol=tol||.15;mL=mL||10;const pa
  const idx=g.index?g.index.array:null,nT=(idx?idx.length:pa.count)/3,P=pa.array,vi=k=>idx?idx[k]:k;
  const need=(a,b)=>edv(P[a*3],P[a*3+2],P[b*3],P[b*3+2])>0;
  // 변 위 세 곳(1/4·1/2·3/4)의 땅 높이가 직선과 tol 넘게 다르면 그 변을 나눔(길이를 돌려줌, 아니면 0)
- const edv=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az);if(L<mL)return 0;if(L>300)return L;const ha=hz(ax,az),hb=hz(bx,bz);for(const t of[.25,.5,.75])if(Math.abs(hz(ax+(bx-ax)*t,az+(bz-az)*t)-(ha+(hb-ha)*t))>tol)return L;return 0};
- const cen=(a,b,c)=>{const L=Math.max(Math.hypot(b[0]-a[0],b[2]-a[2]),Math.hypot(c[0]-b[0],c[2]-b[2]),Math.hypot(a[0]-c[0],a[2]-c[2]));if(L<mL*1.5)return false;const ha=hz(a[0],a[2]),hb=hz(b[0],b[2]),hc=hz(c[0],c[2]);
-  for(const [u,v] of[[1/3,1/3],[2/3,1/6],[1/6,2/3],[1/6,1/6]]){const w=1-u-v,x=a[0]*w+b[0]*u+c[0]*v,z=a[2]*w+b[2]*u+c[2]*v;if(Math.abs(hz(x,z)-(ha*w+hb*u+hc*v))>tol*1.2)return true}return false};
+ const TF=typeof tol==='function'?tol:null;const edv=(ax,az,bx,bz)=>{const tl=TF?TF((ax+bx)/2,(az+bz)/2):tol;if(!isFinite(tl))return 0;const L=Math.hypot(bx-ax,bz-az);if(L<mL)return 0;if(L>300)return L;const ha=hz(ax,az),hb=hz(bx,bz);for(const t of[.25,.5,.75])if(Math.abs(hz(ax+(bx-ax)*t,az+(bz-az)*t)-(ha+(hb-ha)*t))>tl)return L;return 0};
+ const cen=(a,b,c)=>{const L=Math.max(Math.hypot(b[0]-a[0],b[2]-a[2]),Math.hypot(c[0]-b[0],c[2]-b[2]),Math.hypot(a[0]-c[0],a[2]-c[2]));if(L<mL*1.5)return false;const tl=TF?TF((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3):tol;if(!isFinite(tl))return false;const ha=hz(a[0],a[2]),hb=hz(b[0],b[2]),hc=hz(c[0],c[2]);
+  for(const [u,v] of[[1/3,1/3],[2/3,1/6],[1/6,2/3],[1/6,1/6]]){const w=1-u-v,x=a[0]*w+b[0]*u+c[0]*v,z=a[2]*w+b[2]*u+c[2]*v;if(Math.abs(hz(x,z)-(ha*w+hb*u+hc*v))>tl*1.2)return true}return false};
  let any=false;for(let t=0;t<nT&&!any;t++){const a=vi(t*3),b=vi(t*3+1),c=vi(t*3+2);if(need(a,b)||need(b,c)||need(c,a))any=true;
   else if(cen([P[a*3],0,P[a*3+2]],[P[b*3],0,P[b*3+2]],[P[c*3],0,P[c*3+2]]))any=true}
  if(!any)return g;
@@ -861,18 +861,20 @@ let APRONTEX=null;function apronTex(){if(APRONTEX)return APRONTEX;const c=docume
 const BOLL={pole:new THREE.CylinderGeometry(.16,.2,2.2,8),cap:new THREE.CylinderGeometry(.24,.24,.26,10),poleM:new THREE.MeshStandardMaterial({color:0x4a5056,roughness:.6,metalness:.3}),lampM:new THREE.MeshStandardMaterial({color:0xf3eee2,emissive:new THREE.Color(0xffc98a),emissiveIntensity:0,roughness:.4})};
 const BIKEM={roof:new THREE.MeshStandardMaterial({color:0x7fc8a0,roughness:.25,metalness:.1,transparent:true,opacity:.55,depthWrite:false}),tire:new THREE.MeshStandardMaterial({color:0x2a2c2e,roughness:.8}),frame:new THREE.MeshStandardMaterial({color:0x5c6670,roughness:.5,metalness:.3}),red:new THREE.MeshStandardMaterial({color:0xb5483e,roughness:.5}),blue:new THREE.MeshStandardMaterial({color:0x3c6ea8,roughness:.5}),wood:new THREE.MeshStandardMaterial({color:0x9a6b43,roughness:.85})};
 const PLANTM={box:new THREE.MeshStandardMaterial({color:0x9b9184,roughness:.9}),soil:new THREE.MeshStandardMaterial({color:0x5a4634,roughness:1}),bush:new THREE.MeshStandardMaterial({color:0x4f7d45,roughness:.9})};
+// 마당 포장 높이: 숲·공원 바닥 판(땅 위 .8 m)보다 확실히 위로
+const APY=1.35;
 function heroApron(o,m){o.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(o.matrixWorld).invert(),bx=new THREE.Box3();
  o.traverse(n=>{if(n.isMesh){n.geometry.computeBoundingBox();const b=n.geometry.boundingBox.clone().applyMatrix4(n.matrixWorld).applyMatrix4(inv);bx.union(b)}});if(bx.isEmpty())return;
  const P=4,w=bx.max.x-bx.min.x+P*2,d=bx.max.z-bx.min.z+P*2,cx=(bx.min.x+bx.max.x)/2,cz=(bx.min.z+bx.max.z)/2;if(w>200||d>200)return;
  const t=apronTex().clone();t.needsUpdate=true;t.repeat.set(w/6,d/6);const pv=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:.95,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24}));
- pv.rotation.x=-Math.PI/2;pv.position.set(cx,.95,cz);pv.receiveShadow=true;pv.renderOrder=7;const g=new THREE.Group();g.add(pv);
+ pv.rotation.x=-Math.PI/2;pv.position.set(cx,APY,cz);pv.receiveShadow=true;pv.renderOrder=7;const g=new THREE.Group();g.add(pv);
  // 화단 상자: 네 모서리 바깥쪽
  const bush=new THREE.IcosahedronGeometry(1,1);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{const x=cx+sx*(w/2-1.6),z=cz+sz*(d/2-1.6),L=sx===sz?7:2.2,W=sx===sz?2.2:7;
-  const b=new THREE.Mesh(new THREE.BoxGeometry(L,.7,W),PLANTM.box);b.position.set(x,.95+.35,z);b.castShadow=b.receiveShadow=true;g.add(b);
-  const so=new THREE.Mesh(new THREE.BoxGeometry(L-.3,.05,W-.3),PLANTM.soil);so.position.set(x,.95+.71,z);g.add(so);
-  for(let k=0;k<4;k++){const e=new THREE.Mesh(bush,PLANTM.bush);const f=(k-1.5)/4;e.position.set(x+(L>W?f*L*.85:0),.95+1.25,z+(W>L?f*W*.85:0));e.scale.set(.95,.75,.95);e.castShadow=true;g.add(e)}});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(L,.7,W),PLANTM.box);b.position.set(x,APY+.35,z);b.castShadow=b.receiveShadow=true;g.add(b);
+  const so=new THREE.Mesh(new THREE.BoxGeometry(L-.3,.05,W-.3),PLANTM.soil);so.position.set(x,APY+.71,z);g.add(so);
+  for(let k=0;k<4;k++){const e=new THREE.Mesh(bush,PLANTM.bush);const f=(k-1.5)/4;e.position.set(x+(L>W?f*L*.85:0),APY+1.25,z+(W>L?f*W*.85:0));e.scale.set(.95,.75,.95);e.castShadow=true;g.add(e)}});
  // 남쪽 가장자리: 자전거 거치대(자전거 6대)와 벤치 2개. 사람 모형처럼 2.6배로 키워 보이게(연출)
- {const K=2.6,z0=cz+d/2-1.6,sub=new THREE.Group();sub.position.set(cx,.95,z0);sub.scale.set(K,K,K);g.add(sub);const x0=-w/4/K;
+ {const K=2.6,z0=cz+d/2-1.6,sub=new THREE.Group();sub.position.set(cx,APY,z0);sub.scale.set(K,K,K);g.add(sub);const x0=-w/4/K;
   const rack=new THREE.Mesh(new THREE.BoxGeometry(6.2,.06,.06),BIKEM.frame);rack.position.set(x0,.72,0);sub.add(rack);
   [-3,3].forEach(dx=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.72,.06),BIKEM.frame);p.position.set(x0+dx,.36,0);sub.add(p)});
   const wheel=new THREE.TorusGeometry(.33,.05,6,14),frame=new THREE.BoxGeometry(.06,.08,1.0),N=6,wI=new THREE.InstancedMesh(wheel,BIKEM.tire,N*2),fI=new THREE.InstancedMesh(frame,BIKEM[['red','blue','frame'][Math.abs(Math.round(cx))%3]],N),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S1=new THREE.Vector3(1,1,1);
@@ -889,22 +891,22 @@ function heroApron(o,m){o.updateMatrixWorld(true);const inv=new THREE.Matrix4().
  // 포장 띠 바깥 둘레 볼라드 조명(약 7 m 간격, 밤에 켜짐)
  {const per=[],step=7,H=1.0;for(let x=-w/2+1;x<=w/2-1;x+=step){per.push([cx+x,cz-d/2+.4],[cx+x,cz+d/2-.4])}for(let z=-d/2+1+step;z<=d/2-1-step;z+=step){per.push([cx-w/2+.4,cz+z],[cx+w/2-.4,cz+z])}
   const pole=new THREE.InstancedMesh(BOLL.pole,BOLL.poleM,per.length),cap=new THREE.InstancedMesh(BOLL.cap,BOLL.lampM,per.length),M4=new THREE.Matrix4();
-  per.forEach(([x,z],k)=>{M4.makeTranslation(x,.95+H/2*2.2,z);pole.setMatrixAt(k,M4);M4.makeTranslation(x,.95+H*2.2+.12,z);cap.setMatrixAt(k,M4)});
+  per.forEach(([x,z],k)=>{M4.makeTranslation(x,APY+H/2*2.2,z);pole.setMatrixAt(k,M4);M4.makeTranslation(x,APY+H*2.2+.12,z);cap.setMatrixAt(k,M4)});
   pole.frustumCulled=cap.frustumCulled=false;pole.castShadow=true;g.add(pole,cap)}
  // 남쪽 가장자리 동쪽: 도서관 이름 돌 간판(낮은 받침 + 짙은 판 + 흰 글씨). 2배로 키워 보이게(연출)
  {const nm=String((m&&m.name)||'').replace('부천시립','').trim();if(nm){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const x=cv.getContext('2d');
   x.fillStyle='#3b4148';x.fillRect(0,0,512,128);x.fillStyle='#c9a86a';x.fillRect(0,112,512,6);x.fillStyle='#fff';x.font='bold 56px "Noto Sans KR",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(nm,256,58);
-  const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;const K=3.4,sg=new THREE.Group();sg.position.set(cx+w*.36,.95,cz+d/2-1.4);sg.scale.set(K,K,K);g.add(sg);
+  const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;const K=3.4,sg=new THREE.Group();sg.position.set(cx+w*.36,APY,cz+d/2-1.4);sg.scale.set(K,K,K);g.add(sg);
   const base=new THREE.Mesh(new THREE.BoxGeometry(3.4,.35,.7),PLANTM.box);base.position.y=.175;base.castShadow=base.receiveShadow=true;sg.add(base);
   const pl=new THREE.Mesh(new THREE.BoxGeometry(3.0,.78,.22),[BIKEM.frame,BIKEM.frame,BIKEM.frame,BIKEM.frame,new THREE.MeshStandardMaterial({map:tx,roughness:.5}),new THREE.MeshStandardMaterial({map:tx,roughness:.5})]);
   pl.position.y=.35+.39;pl.castShadow=true;sg.add(pl);G.heroSigns=(G.heroSigns||0)+1
   // 간판 뒤 국기 게양대 3개(가운데 태극기, 양쪽은 도서관 초록 깃발. 연출)
-  const fg=new THREE.Group();fg.position.set(cx+w*.36,.95,cz+d/2-4.2);g.add(fg);const pg=new THREE.CylinderGeometry(.09,.12,13,6),ball=new THREE.SphereGeometry(.22,8,6),fgeo=new THREE.PlaneGeometry(3.6,2.4,6,1);
+  const fg=new THREE.Group();fg.position.set(cx+w*.36,APY,cz+d/2-4.2);g.add(fg);const pg=new THREE.CylinderGeometry(.09,.12,13,6),ball=new THREE.SphereGeometry(.22,8,6),fgeo=new THREE.PlaneGeometry(3.6,2.4,6,1);
   {const p=fgeo.attributes.position;for(let i=0;i<p.count;i++){const u=(p.getX(i)+1.8)/3.6;p.setZ(i,Math.sin(u*5)*.25*u)}p.needsUpdate=true;fgeo.computeVertexNormals();fgeo.translate(1.8,0,0)}
   [-3.4,0,3.4].forEach((dx,k)=>{const pole=new THREE.Mesh(pg,BIKEM.frame);pole.position.set(dx,6.5,0);pole.castShadow=true;fg.add(pole);const bl=new THREE.Mesh(ball,FLAGM.gold);bl.position.set(dx,13.1,0);fg.add(bl);
    const f=new THREE.Mesh(fgeo,k===1?FLAGM.kr:FLAGM.green);f.position.set(dx+.1,11.6,0);f.castShadow=true;fg.add(f)})}}
  // 남쪽 가장자리 가운데: 무인 도서 반납함과 안내 게시판(글자 없는 색 포스터). 2.6배(연출)
- {const K=2.6,rg=new THREE.Group();rg.position.set(cx-6.5,.95,cz+d/2-2.2);rg.scale.set(K,K,K);g.add(rg);
+ {const K=2.6,rg=new THREE.Group();rg.position.set(cx-6.5,APY,cz+d/2-2.2);rg.scale.set(K,K,K);g.add(rg);
   const box=new THREE.Mesh(new THREE.BoxGeometry(.9,1.15,.7),RETM.body);box.position.set(-.9,.575,0);box.castShadow=true;rg.add(box);
   const top=new THREE.Mesh(new THREE.BoxGeometry(.98,.08,.78),RETM.top);top.position.set(-.9,1.19,0);rg.add(top);
   const slot=new THREE.Mesh(new THREE.BoxGeometry(.55,.07,.02),RETM.slot);slot.position.set(-.9,.95,.36);rg.add(slot);
@@ -932,11 +934,11 @@ function wallGeo(pts,bot,top,th,P,U,I){const n=pts.length;if(n<2)return;
  for(let i=0;i<n-1;i++){const a=b0+i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}
 // 계단 길: 평면 선 f(x,y 차례), 너비 w. 땅이 가파른 곳은 계단, 완만한 곳은 비탈길. 양옆 돌 옹벽, 계단 구간엔 난간
 function stairPath(f,w,S){const pts=[];for(let i=0;i+3<f.length;i+=2){const ax=f[i],ay=f[i+1],bx=f[i+2],by=f[i+3],L=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(L/.5));for(let k=0;k<n;k++)pts.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}pts.push([f[f.length-2],f[f.length-1]]);
- if(pts.length<3)return;const H=pts.map(([x,y])=>hz(x,-y)*LSE0),RISE=.42,N=pts.length;
+ if(pts.length<3)return;const H=pts.map(([x,y])=>hz(x,-y)*LSE0),RISE=.55,N=pts.length;
  const slope=i=>{const a=Math.max(0,i-4),b=Math.min(N-1,i+4);return Math.abs(H[b]-H[a])/Math.max(.5,Math.hypot(pts[b][0]-pts[a][0],pts[b][1]-pts[a][1]))};
  // 디딤 높이 y: 늘 땅 위(0~RISE)
  const Y=[],stp=[];let y=H[0];for(let i=0;i<N;i++){const g=slope(i);let st=false;if(g<.05){y=H[i]}else{if(H[i]>y){y+=RISE*Math.ceil((H[i]-y)/RISE);st=true}else if(H[i]<y-RISE){y-=RISE*Math.floor((y-H[i])/RISE);st=true}}Y.push(y);stp.push(g>=.05)}
- const P=[],C=[],I=[],c1=[.83,.81,.77],c2=[.62,.6,.56];let any=false,rows=0;
+ const P=[],C=[],I=[],c1=[.86,.84,.8],c2=[.45,.43,.4];let any=false,rows=0;
  const push=(i,yy,col)=>{const [x,y0]=pts[i],j=Math.min(N-1,i+1),k=Math.max(0,i-1),dx=pts[j][0]-pts[k][0],dy=pts[j][1]-pts[k][1],L=Math.hypot(dx,dy)||1,nx=-dy/L*w/2,ny=dx/L*w/2,ly=yy-H[i]+.06;
   P.push(x+nx,ly,-(y0+ny),x-nx,ly,-(y0-ny));C.push(...col,...col);if(rows){const a=rows*2-2;I.push(a,a+1,a+2,a+1,a+3,a+2)}rows++};
  for(let i=0;i<N;i++){if(i&&Y[i]!==Y[i-1]){any=true;push(i,Y[i-1],c1);push(i,Y[i-1],c2);push(i,Y[i],c2)}push(i,Y[i],c1)}
@@ -1002,7 +1004,10 @@ function deck(d,S){const w=d[0],f=densFlat(d.slice(1),.05),pts=[];for(let i=0;i+
 let PSIGN=null;function parkSign([x,y,a],S){if(!PSIGN){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#1f5fbf';g.fillRect(0,0,64,64);g.fillStyle='#fff';g.font='bold 50px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('P',32,35);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;PSIGN=new THREE.MeshStandardMaterial({map:t,roughness:.6})}
  const K=2.2,gr=new THREE.Group();gr.position.set(x,0,-y);gr.rotation.y=a;gr.scale.set(K,K,K);const po=new THREE.Mesh(new THREE.BoxGeometry(.08,2.2,.08),SITEM.rail);po.position.set(0,1.1,0);gr.add(po);
  const pl=new THREE.Mesh(new THREE.BoxGeometry(.06,.6,.6),[PSIGN,PSIGN,SITEM.rail,SITEM.rail,SITEM.rail,SITEM.rail]);pl.position.set(0,2.0,0);gr.add(pl);gr.traverse(n=>{if(n.isMesh)n.castShadow=true});S.add(gr)}
-function buildLibSite(){if(!LS||G.libSite)return;if(!SITEM.wall)SITEM.wall=new THREE.MeshStandardMaterial({map:stoneTex(),roughness:.95,side:THREE.DoubleSide});const S=new THREE.Group();S.userData.tf=1;let ns=0,nw=0,np=0;
+function buildLibSite(){if(!LS||G.libSite)return;
+ // 숲·공원 바닥 판이 도서관 마당(평평하게 고른 곳) 위로 떠서 마당을 덮던 것: 마당 둘레만 잘게 나눠 땅에 붙인다
+ {const Y=LS.libs.map(L=>{const [a,b,c,d]=L.bb;return[a-YARDM-45,b-YARDM-45,c+YARDM+45,d+YARDM+45]}),near=(x,z)=>Y.some(([a,b,c,d])=>x>a&&x<c&&-z>b&&-z<d)?.08:Infinity;
+  (G.green||[]).forEach(m=>{if(!m.geometry||m.userData.tf)return;const g=m.geometry,ng=terrTess(g,near,4);if(ng!==g){ng.groups=[];m.geometry=ng;g.dispose()}})}if(!SITEM.wall)SITEM.wall=new THREE.MeshStandardMaterial({map:stoneTex(),roughness:.95,side:THREE.DoubleSide});const S=new THREE.Group();S.userData.tf=1;let ns=0,nw=0,np=0;
  LS.libs.forEach(L=>{try{nw+=yardWalls(L,S);(L.ap||[]).forEach(a=>{if(stairPath([a[0],a[1],a[2],a[3]],a[4],S))ns++});(L.st||[]).forEach(f=>{if(stairPath(f,2.4,S))ns++});(L.pk||[]).forEach(f=>{parkLot(f,S);np++});(L.dk||[]).forEach(d=>deck(d,S));(L.pe||[]).forEach(q=>parkSign(q,S))}catch(e){console.warn('도서관 둘레',L.lib,e)}});
  try{sitePaths(S)}catch(e){console.warn('둘레길',e)}S.traverse(n=>{n.userData.tf=1;if(n.geometry)terrBS(n.geometry,null)});world.add(S);G.libSite=S;(G.propMeshes=G.propMeshes||[]).push(S);dlog('도서관 둘레: 계단 '+ns+' 옹벽 '+nw+' 주차장 '+np)}
 const RETM=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=96;const x=cv.getContext('2d');x.fillStyle='#f4efe4';x.fillRect(0,0,128,96);
@@ -1731,7 +1736,7 @@ Promise.all([getCity(),greensP,ppP,terrP,lampP,lsP]).then(([c,gr,pp,_t,lm])=>{te
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=edeaf64-1797663559';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=1e2b709-1797665550';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1739,6 +1744,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=edeaf64-1797663559" data-host="header h1" data-style="margin-left:8px" defer></script>
+<script src="music.js?v=1e2b709-1797665550" data-host="header h1" data-style="margin-left:8px" defer></script>
 </body>
 </html>
