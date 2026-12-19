@@ -46,6 +46,12 @@
   function arm() { EV.forEach(function (t) { document.addEventListener(t, kick, { capture: true, passive: true }); }); }
   function unarm() { EV.forEach(function (t) { document.removeEventListener(t, kick, { capture: true }); }); }
   document.addEventListener('visibilitychange', function () { if (a && on) { if (document.hidden) a.pause(); else a.play().catch(function () {}); } });
-  function put() { var h = document.querySelector(host); if (h) css ? h.appendChild(b) : h.insertBefore(b, h.firstChild); }
+  // 곡 내려받기(2026-12-19 사용자 요청): ♪ 단추 바로 옆 작은 ⤓
+  var dl = document.createElement('a');
+  dl.href = base + TRACKS[0].src; dl.setAttribute('download', 'bokssagol-bookmark.mp3'); dl.id = 'musicDl';
+  dl.textContent = '⤓'; dl.title = '「복사골 책갈피」 MP3 내려받기 (Suno로 만든 곡, 비영리)'; dl.setAttribute('aria-label', dl.title);
+  dl.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:4px;border-radius:13px;background:rgba(15,29,38,.07);color:#1d2b33;text-decoration:none;font-size:14px;font-weight:600;vertical-align:middle;pointer-events:auto';
+  dl.addEventListener('click', function (e) { e.stopPropagation(); });
+  function put() { var h = document.querySelector(host); if (!h) return; if (css) { h.appendChild(b); h.appendChild(dl); } else { h.insertBefore(dl, h.firstChild); h.insertBefore(b, dl); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
 })();
