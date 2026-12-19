@@ -7,7 +7,7 @@
 <meta name="claude:search" content="부천시 전체를 미니어처 디오라마처럼 세운 3D 지도입니다. 실제 건물 윤곽, 길과 철도, 하천, 공원 숲 위에 공공도서관과 작은도서관이 표시되고, 계절과 시간 막대를 움직이면 햇빛과 그림자, 밤의 창문 불빛과 나무 색이 바뀝니다. 도서관을 누르면 개관·규모·운영 정보와 출처가 뜹니다. 디오라마, 3D 도시 지도, 미니어처 도시.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="ask.js?v=89e4d15-1797661253" async></script>
+<script src="ask.js?v=3f11628-1797661570" async></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#e2eef3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0b1620);--ink:light-dark(#0f1d26,#e8f1f5);--mute:light-dark(#4a5f6a,#9db3be);--card:light-dark(#ffffff,#122431);--line:light-dark(#d5e1e6,#22394a);--pub:#2b6cff;--sm:#ff2e7e;--warn:#ffb000}
@@ -304,11 +304,12 @@ const DEPTH_A=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking})
 function terrPads(){if(!TERR.ok||TERR.padded)return;TERR.padded=1;const T=TERR,n=T.n,h=T.h,pads=[];
  (DATA.marks||[]).forEach(m=>{let cx=0,cy=0,k=0;m.parts.forEach(pt=>pt.o.forEach(([x,y])=>{cx+=x;cy+=y;k++}));if(!k)return;cx/=k;cy/=k;let r=0;m.parts.forEach(pt=>pt.o.forEach(([x,y])=>{r=Math.max(r,Math.hypot(x-cx,y-cy))}));pads.push([cx,cy,r+4])});
  // 도서관은 나중에(겹치면 도서관 자리가 이김)
- (DATA.heroes||[]).forEach(m=>pads.push([m.x,m.y,(m.r||25)*1.25+8]));
- pads.forEach(([x,y,r])=>{const B=60,c0=Math.floor((x-r-B-T.x0)/T.cell),c1=Math.ceil((x+r+B-T.x0)/T.cell),r0=Math.floor((T.y1-y-r-B)/T.cell),r1=Math.ceil((T.y1-y+r+B)/T.cell);let s=0,k=0;
-  for(let j=Math.max(0,r0);j<=Math.min(n-1,r1);j++)for(let i=Math.max(0,c0);i<=Math.min(n-1,c1);i++){const d=Math.hypot(T.x0+i*T.cell-x,T.y1-j*T.cell-y);if(d<=r){s+=h[j*n+i];k++}}
+ // 도서관 마당은 네모(모형 윤곽 + YARDM)로 평평하게(땅 칸이 30 m 라 포장 띠까지 확실히 평평하려면 36 m), 둘레는 30 m 로 이어 옹벽이 보이게. libsite 가 없으면 예전 원
+ (DATA.heroes||[]).forEach(m=>{const L=LS&&LS.libs.find(q=>String(m.name).includes(q.lib));if(L){const [a,b,c,d]=L.bb;pads.push([(a+c)/2,(b+d)/2,0,[(c-a)/2+YARDM,(d-b)/2+YARDM],30])}else pads.push([m.x,m.y,(m.r||25)*1.25+8])});
+ pads.forEach(([x,y,r,hb,B0])=>{const B=B0||60,DD=(i,j)=>{const px=T.x0+i*T.cell-x,py=T.y1-j*T.cell-y;return hb?Math.hypot(Math.max(0,Math.abs(px)-hb[0]),Math.max(0,Math.abs(py)-hb[1])):Math.hypot(px,py)};if(hb)r=0;const RX=hb?hb[0]:0,RY=hb?hb[1]:0,c0=Math.floor((x-r-RX-B-T.x0)/T.cell),c1=Math.ceil((x+r+RX+B-T.x0)/T.cell),r0=Math.floor((T.y1-y-r-RY-B)/T.cell),r1=Math.ceil((T.y1-y+r+RY+B)/T.cell);let s=0,k=0;
+  for(let j=Math.max(0,r0);j<=Math.min(n-1,r1);j++)for(let i=Math.max(0,c0);i<=Math.min(n-1,c1);i++){const d=DD(i,j);if(d<=r){s+=h[j*n+i];k++}}
   const tg=k?s/k:hz(x,-y);
-  for(let j=Math.max(0,r0);j<=Math.min(n-1,r1);j++)for(let i=Math.max(0,c0);i<=Math.min(n-1,c1);i++){const d=Math.hypot(T.x0+i*T.cell-x,T.y1-j*T.cell-y);if(d>=r+B)continue;const t=Math.min(1,Math.max(0,(d-r)/B)),w=1-t*t*(3-2*t),q=j*n+i;h[q]=h[q]*(1-w)+tg*w;
+  for(let j=Math.max(0,r0);j<=Math.min(n-1,r1);j++)for(let i=Math.max(0,c0);i<=Math.min(n-1,c1);i++){const d=DD(i,j);if(d>=r+B)continue;const t=Math.min(1,Math.max(0,(d-r)/B)),w=1-t*t*(3-2*t),q=j*n+i;h[q]=h[q]*(1-w)+tg*w;
    const v=Math.round(h[q]*T.step),o=q*4;T.px[o]=(v>>8)&255;T.px[o+1]=v&255;TU.tH.value.image.data[o]=T.px[o];TU.tH.value.image.data[o+1]=T.px[o+1]}});
  TU.tH.value.needsUpdate=true;dlog('땅 고르기 '+pads.length+'곳')}
 // 한 덩이(건물·모형): 기준 높이 h(m)를 모든 꼭짓점에 붙이고 그림자도 같은 높이로
@@ -896,6 +897,76 @@ function heroApron(o,m){o.updateMatrixWorld(true);const inv=new THREE.Matrix4().
   [-.3,.3].forEach(dx=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.05,1.3,.05),BIKEM.frame);l.position.set(.9+dx*1.6,.65,0);rg.add(l)});
   const bd=new THREE.Mesh(new THREE.BoxGeometry(1.3,.9,.06),[BIKEM.frame,BIKEM.frame,BIKEM.frame,BIKEM.frame,RETM.poster,RETM.poster]);bd.position.set(.9,1.15,0);bd.castShadow=true;rg.add(bd)}
  o.add(g);(G.heroAprons=G.heroAprons||[]).push(g)}
+// ---------- 도서관 둘레(libsite.json): 마당 옹벽·진입 계단·지상 주차장 ----------
+// 계단·옹벽 모양과 진입로 자리는 땅 높이로 그린 연출(원천 자료 없음). 주차장 면은 OSM 실제 자리.
+// 꼭짓점 자리 모드('v'): 화면 높이 = 땅높이×E + 꼭짓점 y. 가까이(E=1.5)에서 계단 디딤판이 평평하도록 E0=1.5 로 계산
+const lsP=fetch('libsite.json').then(r=>r.ok?r.json():null).catch(()=>null);let LS=null;lsP.then(d=>{LS=d});
+const SITEM={step:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide}),wall:null,rail:new THREE.MeshStandardMaterial({color:0x5c6670,roughness:.45,metalness:.4}),
+ park:new THREE.MeshStandardMaterial({color:0x5b5f63,roughness:.95,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-24}),line:new THREE.MeshBasicMaterial({color:0xf2f2ee,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-40})};
+function stoneTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),r=rng(31);x.fillStyle='#8f8a80';x.fillRect(0,0,128,128);
+ for(let row=0;row<8;row++){const h=16,off=(row%2)*16;for(let col=-1;col<5;col++){const w=32,v=150+((r()*40)|0);x.fillStyle=`rgb(${v},${v-4},${v-12})`;x.fillRect(col*w+off+1,row*h+1,w-2,h-2)}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+const LSE0=1.5;
+// 세로 띠 벽 하나: 바닥선 점 pts([[x,y]...] 평면), 각 점의 아래·위 높이(화면 m, 땅 기준) bot[],top[], 두께 th → 앞·뒤·윗면
+function wallGeo(pts,bot,top,th,P,U,I){const n=pts.length;if(n<2)return;
+ for(let s=-1;s<=1;s+=2){const b0=P.length/3;for(let i=0;i<n;i++){const [x,y]=pts[i],j=Math.min(n-1,i+1),k=Math.max(0,i-1),dx=pts[j][0]-pts[k][0],dy=pts[j][1]-pts[k][1],L=Math.hypot(dx,dy)||1,nx=-dy/L*th/2*s,ny=dx/L*th/2*s;
+   P.push(x+nx,bot[i],-(y+ny),x+nx,top[i],-(y+ny));const u=i?U[U.length-4]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])/4:0;U.push(u,bot[i]/2,u,top[i]/2)}
+  for(let i=0;i<n-1;i++){const a=b0+i*2;s>0?I.push(a,a+2,a+1,a+1,a+2,a+3):I.push(a,a+1,a+2,a+1,a+3,a+2)}}
+ const b0=P.length/3;for(let i=0;i<n;i++){const [x,y]=pts[i],j=Math.min(n-1,i+1),k=Math.max(0,i-1),dx=pts[j][0]-pts[k][0],dy=pts[j][1]-pts[k][1],L=Math.hypot(dx,dy)||1,nx=-dy/L*th/2,ny=dx/L*th/2;
+  P.push(x-nx,top[i],-(y-ny),x+nx,top[i],-(y+ny));U.push(0,0,.15,0)}
+ for(let i=0;i<n-1;i++){const a=b0+i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}
+// 계단 길: 평면 선 f(x,y 차례), 너비 w. 땅이 가파른 곳은 계단, 완만한 곳은 비탈길. 양옆 돌 옹벽, 계단 구간엔 난간
+function stairPath(f,w,S){const pts=[];for(let i=0;i+3<f.length;i+=2){const ax=f[i],ay=f[i+1],bx=f[i+2],by=f[i+3],L=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(L/.5));for(let k=0;k<n;k++)pts.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}pts.push([f[f.length-2],f[f.length-1]]);
+ if(pts.length<3)return;const H=pts.map(([x,y])=>hz(x,-y)*LSE0),RISE=.42,N=pts.length;
+ const slope=i=>{const a=Math.max(0,i-4),b=Math.min(N-1,i+4);return Math.abs(H[b]-H[a])/Math.max(.5,Math.hypot(pts[b][0]-pts[a][0],pts[b][1]-pts[a][1]))};
+ // 디딤 높이 y: 늘 땅 위(0~RISE)
+ const Y=[],stp=[];let y=H[0];for(let i=0;i<N;i++){const g=slope(i);let st=false;if(g<.05){y=H[i]}else{if(H[i]>y){y+=RISE*Math.ceil((H[i]-y)/RISE);st=true}else if(H[i]<y-RISE){y-=RISE*Math.floor((y-H[i])/RISE);st=true}}Y.push(y);stp.push(g>=.05)}
+ const P=[],C=[],I=[],c1=[.83,.81,.77],c2=[.62,.6,.56];let any=false,rows=0;
+ const push=(i,yy,col)=>{const [x,y0]=pts[i],j=Math.min(N-1,i+1),k=Math.max(0,i-1),dx=pts[j][0]-pts[k][0],dy=pts[j][1]-pts[k][1],L=Math.hypot(dx,dy)||1,nx=-dy/L*w/2,ny=dx/L*w/2,ly=yy-H[i]+.06;
+  P.push(x+nx,ly,-(y0+ny),x-nx,ly,-(y0-ny));C.push(...col,...col);if(rows){const a=rows*2-2;I.push(a,a+1,a+2,a+1,a+3,a+2)}rows++};
+ for(let i=0;i<N;i++){if(i&&Y[i]!==Y[i-1]){any=true;push(i,Y[i-1],c1);push(i,Y[i-1],c2);push(i,Y[i],c2)}push(i,Y[i],c1)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,SITEM.step);m.receiveShadow=true;m.castShadow=true;m.userData.noTess=1;S.add(m);
+ // 양옆 옹벽(디딤보다 .5 m 위까지, 아래는 땅속 .6 m)
+ const WP=[],WU=[],WI=[];for(const s of[-1,1]){const side=pts.map(([x,y0],i)=>{const j=Math.min(N-1,i+1),k=Math.max(0,i-1),dx=pts[j][0]-pts[k][0],dy=pts[j][1]-pts[k][1],L=Math.hypot(dx,dy)||1;return[x-dy/L*(w/2+.2)*s,y0+dx/L*(w/2+.2)*s]});
+  const bot=side.map(()=>-.6),top=side.map(([x,y0],i)=>Math.max(.25,Y[i]-hz(x,-y0)*LSE0+(stp[i]?.5:.18)));wallGeo(side,bot,top,.4,WP,WU,WI)}
+ const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(WP,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(WU,2));wg.setIndex(WI);wg.computeVertexNormals();
+ const wm=new THREE.Mesh(wg,SITEM.wall);wm.castShadow=wm.receiveShadow=true;wm.userData.noTess=1;S.add(wm);
+ // 난간: 계단 구간에 기둥 2.5 m 마다 + 손잡이(옹벽 위)
+ if(any){const RP=[],RI=[];const post=new THREE.BoxGeometry(.09,1,.09),posts=[];for(const s of[-1,1]){let run=[];const flush=()=>{if(run.length>1){const b0=RP.length/3;run.forEach(([x,yy,z])=>{RP.push(x,yy-.04,z,x,yy+.04,z)});for(let q=0;q<run.length-1;q++){const a=b0+q*2;RI.push(a,a+2,a+1,a+1,a+2,a+3,a,a+1,a+2,a+1,a+3,a+2)}}run=[]};
+   let last=-9;for(let i=0;i<N;i++){if(!stp[i]){flush();continue}const [x,y0]=pts[i],j=Math.min(N-1,i+1),k=Math.max(0,i-1),dx=pts[j][0]-pts[k][0],dy=pts[j][1]-pts[k][1],L=Math.hypot(dx,dy)||1,px=x-dy/L*(w/2+.2)*s,py=y0+dx/L*(w/2+.2)*s,base=Math.max(.25,Y[i]-hz(px,-py)*LSE0+.5),
+    hh=base+1.05;run.push([px,hh,-py]);if(i-last>=5){posts.push([px,base+.5,-py]);last=i}}flush()}
+  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(RP,3));rg.setIndex(RI);rg.computeVertexNormals();const rm=new THREE.Mesh(rg,SITEM.rail);rm.userData.noTess=1;S.add(rm);
+  if(posts.length){const im=new THREE.InstancedMesh(post,SITEM.rail,posts.length),M4=new THREE.Matrix4();posts.forEach(([x,yy,z],k)=>{M4.makeTranslation(x,yy,z);im.setMatrixAt(k,M4)});im.frustumCulled=false;S.add(im)}}
+ return any}
+// 지상 주차장(OSM 면): 아스팔트 + 흰 주차 칸 줄(긴 변 따라 2.5 m, 양쪽 5 m). 칸 줄은 연출
+function parkLot(f,S){const sh=new THREE.Shape();for(let i=0;i<f.length;i+=2)i?sh.lineTo(f[i],f[i+1]):sh.moveTo(f[i],f[i+1]);let g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);
+ {const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,.12)}g=terrTess(g,.08,4);g.computeVertexNormals();const m=new THREE.Mesh(g,SITEM.park);m.receiveShadow=true;m.renderOrder=7;m.userData.noTess=1;S.add(m);
+ let best=0,ang=0;for(let i=0;i+3<f.length;i+=2){const L=Math.hypot(f[i+2]-f[i],f[i+3]-f[i+1]);if(L>best){best=L;ang=Math.atan2(f[i+3]-f[i+1],f[i+2]-f[i])}}
+ const ux=Math.cos(ang),uy=Math.sin(ang),vx=-uy,vy=ux;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(let i=0;i<f.length;i+=2){const u=f[i]*ux+f[i+1]*uy,v=f[i]*vx+f[i+1]*vy;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+ const inP=(x,y)=>{let c=false;for(let i=0,j=f.length-2;i<f.length;j=i,i+=2){const xi=f[i],yi=f[i+1],xj=f[j],yj=f[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+ const P=[],I=[];const line=(a,b,c,d,wd)=>{const L=Math.hypot(c-a,d-b)||1,nx=-(d-b)/L*wd/2,ny=(c-a)/L*wd/2,n=Math.max(1,Math.ceil(L/2));for(let k=0;k<=n;k++){const x=a+(c-a)*k/n,y=b+(d-b)*k/n;P.push(x+nx,.2,-(y+ny),x-nx,.2,-(y-ny))}const b0=P.length/3-(n+1)*2;for(let k=0;k<n;k++){const q=b0+k*2;I.push(q,q+1,q+2,q+1,q+3,q+2)}};
+ const xy=(u,v)=>[u*ux+v*vx,u*uy+v*vy];
+ if(v1-v0>9)for(const [va,vb] of[[v0+.6,v0+5.4],[v1-.6,v1-5.4]])for(let u=u0+2;u<=u1-2;u+=2.5){const [ax,ay]=xy(u,va),[bx,by]=xy(u,vb);if(inP(ax,ay)&&inP(bx,by)&&inP(...xy(u,(va+vb)/2)))line(ax,ay,bx,by,.16)}
+ if(P.length){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));lg.setIndex(I);lg.computeVertexNormals();const lm=new THREE.Mesh(lg,SITEM.line);lm.renderOrder=8;lm.userData.noTess=1;S.add(lm)}}
+// 마당 둘레 옹벽: 모형 네모 + 14 m 가장자리. 바깥 10 m 땅이 마당과 .7 m 넘게 다르면 그 높이만큼 돌벽(진입로 자리는 비움)
+const YARDM=36;
+function yardWalls(L,S){const [x0,y0,x1,y1]=L.bb,M=YARDM,X0=x0-M,Y0=y0-M,X1=x1+M,Y1=y1+M,cx=(x0+x1)/2,cy=(y0+y1)/2,hp=hz(cx,-cy);let n=0;
+ const edges=[[[X0,Y0],[X1,Y0],[0,-1]],[[X1,Y0],[X1,Y1],[1,0]],[[X1,Y1],[X0,Y1],[0,1]],[[X0,Y1],[X0,Y0],[-1,0]]],gaps=(L.ap||[]).map(a=>[a[0],a[1],a[2],a[3],a[4]/2+1.5]),dseg=(px,py,[ax,ay,bx,by])=>{const vx=bx-ax,vy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/(vx*vx+vy*vy||1)));return Math.hypot(ax+vx*t-px,ay+vy*t-py)};
+ const B=G.cityB||[],near=B.filter(b=>{const f=b[3];return f[0]>X0-60&&f[0]<X1+60&&f[1]>Y0-60&&f[1]<Y1+60});
+ const RS=[];((lastCity&&lastCity.r)||[]).forEach(([wd,f])=>{for(let i=0;i+3<f.length;i+=2){const ax=f[i],ay=f[i+1],bx=f[i+2],by=f[i+3];if(Math.max(ax,bx)<X0-30||Math.min(ax,bx)>X1+30||Math.max(ay,by)<Y0-30||Math.min(ay,by)>Y1+30)continue;RS.push([ax,ay,bx,by,wd/2+3])}});
+ const onR=(x,y)=>RS.some(g=>dseg(x,y,g)<g[4]);
+ const inB=(x,y)=>near.some(b=>{const f=b[3];let c=false;for(let i=0,j=f.length-2;i<f.length;j=i,i+=2){const xi=f[i],yi=f[i+1],xj=f[j],yj=f[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c});
+ const WP=[],WU=[],WI=[];
+ edges.forEach(([a,b,[ox,oy]])=>{const Ln=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.ceil(Ln/2);let run=[],bot=[],top=[];const flush=()=>{if(run.length>1){wallGeo(run,bot,top,.5,WP,WU,WI);n++}run=[];bot=[];top=[]};
+  for(let i=0;i<=k;i++){const x=a[0]+(b[0]-a[0])*i/k,y=a[1]+(b[1]-a[1])*i/k,hw=hz(x,-y),ho=hz(x+ox*15,-(y+oy*15)),d=(ho-hp)*LSE0;
+   if(Math.abs(d)<.7||gaps.some(g=>dseg(x,y,g)<g[4])||inB(x,y)||inB(x+ox*4,y+oy*4)||onR(x,y)){flush();continue}
+   run.push([x,y]);bot.push((Math.min(hp,ho)-hw)*LSE0-.5);top.push(Math.max((Math.max(hp,ho)-hw)*LSE0+.45,1.1))}flush()});
+ if(WP.length){const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(WP,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(WU,2));wg.setIndex(WI);wg.computeVertexNormals();
+  const wm=new THREE.Mesh(wg,SITEM.wall);wm.castShadow=wm.receiveShadow=true;wm.userData.noTess=1;S.add(wm)}return n}
+function buildLibSite(){if(!LS||G.libSite)return;if(!SITEM.wall)SITEM.wall=new THREE.MeshStandardMaterial({map:stoneTex(),roughness:.95,side:THREE.DoubleSide});const S=new THREE.Group();S.userData.tf=1;let ns=0,nw=0,np=0;
+ LS.libs.forEach(L=>{try{nw+=yardWalls(L,S);(L.ap||[]).forEach(a=>{if(stairPath([a[0],a[1],a[2],a[3]],a[4],S))ns++});(L.st||[]).forEach(f=>{if(stairPath(f,2.4,S))ns++});(L.pk||[]).forEach(f=>{parkLot(f,S);np++})}catch(e){console.warn('도서관 둘레',L.lib,e)}});
+ S.traverse(n=>{n.userData.tf=1;if(n.geometry)terrBS(n.geometry,null)});world.add(S);G.libSite=S;(G.propMeshes=G.propMeshes||[]).push(S);dlog('도서관 둘레: 계단 '+ns+' 옹벽 '+nw+' 주차장 '+np)}
 const RETM=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=96;const x=cv.getContext('2d');x.fillStyle='#f4efe4';x.fillRect(0,0,128,96);
  [['#f2b134',6,6,36,50],['#3f8fd2',46,6,36,50],['#e86a5c',86,6,36,50],['#59b27a',6,60,56,30],['#9b7fd1',66,60,56,30]].forEach(([c,a,b,w,h])=>{x.fillStyle=c;x.fillRect(a,b,w,h)});
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;
@@ -1558,11 +1629,11 @@ function buildOuter(){const o=G.outerData;if(!o||G.outerSeason===season)return;G
 // 밤: 이웃 건물이 새까맣게 뭉치지 않게 아주 옅은 남색 빛, 이웃 이름은 어두운 글자 대신 밝은 글자
 function outerNight(){const k=G.nightK||0;document.body.classList.toggle('nt',k>.3);if(!G.outer)return;G.outer.traverse(m=>{if(m.isMesh&&m!==G.outerGround&&m.material.emissive)m.material.emissive.setRGB(.035*k,.045*k,.075*k)})}
 let lastCity=null;
-Promise.all([getCity(),greensP,ppP,terrP,lampP]).then(([c,gr,pp,_t,lm])=>{terrPads();if(c){c.gr=gr;c.pp=pp;c.lm=lm;lastCity=c;buildCity(c);terrFit(world);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
+Promise.all([getCity(),greensP,ppP,terrP,lampP,lsP]).then(([c,gr,pp,_t,lm])=>{terrPads();if(c){c.gr=gr;c.pp=pp;c.lm=lm;lastCity=c;buildCity(c);try{buildLibSite()}catch(e){console.warn('도서관 둘레',e)}terrFit(world);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=89e4d15-1797661253';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=3f11628-1797661570';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1570,6 +1641,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=89e4d15-1797661253" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
+<script src="music.js?v=3f11628-1797661570" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
 </body>
 </html>
