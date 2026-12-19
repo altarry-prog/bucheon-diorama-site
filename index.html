@@ -7,7 +7,7 @@
 <meta name="claude:search" content="부천시 전체를 미니어처 디오라마처럼 세운 3D 지도입니다. 실제 건물 윤곽, 길과 철도, 하천, 공원 숲 위에 공공도서관과 작은도서관이 표시되고, 계절과 시간 막대를 움직이면 햇빛과 그림자, 밤의 창문 불빛과 나무 색이 바뀝니다. 도서관을 누르면 개관·규모·운영 정보와 출처가 뜹니다. 디오라마, 3D 도시 지도, 미니어처 도시.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="ask.js?v=6fc46d1-1797661717" async></script>
+<script src="ask.js?v=9436df6-1797661909" async></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#e2eef3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0b1620);--ink:light-dark(#0f1d26,#e8f1f5);--mute:light-dark(#4a5f6a,#9db3be);--card:light-dark(#ffffff,#122431);--line:light-dark(#d5e1e6,#22394a);--pub:#2b6cff;--sm:#ff2e7e;--warn:#ffb000}
@@ -277,7 +277,7 @@ const terrP=(async()=>{if(/[?&]flat/.test(location.search))return false;try{cons
   const tex=new THREE.DataTexture(new Uint8Array(px.buffer.slice(0)),n,n,THREE.RGBAFormat);tex.magFilter=tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.flipY=false;tex.needsUpdate=true;
   TERR.px=px;Object.assign(TERR,{ok:true,n,cell:m.cell,x0:m.x0,y1:m.y1,h,max:m.max,source:m.source,E:terrE(C.position.distanceTo(O.target))});TU.tH.value=tex;TU.tB.value.set(m.x0,m.y1,m.cell,n);TU.tS.value=m.step;TERR.step=m.step;TU.tE.value=TERR.E;dlog('땅 높이 '+n);return true}
  catch(e){dlog('땅 높이 실패 '+e);return false}})();
-{const GL=`uniform sampler2D tH;uniform vec4 tB;uniform float tE;uniform float tS;
+{const GL=`uniform sampler2D tH;uniform vec4 tB;uniform float tE;uniform float tS;float tHc=-1e9;
 float terrH(vec2 q){vec2 uv=(vec2((q.x-tB.x)/tB.z,(q.y+tB.y)/tB.z)+.5)/tB.w;vec4 c=texture2D(tH,uv);return (c.r*65280.+c.g*255.)/tS*tE;}
 `;
  const A0=THREE.Material.prototype;
@@ -290,10 +290,10 @@ float terrH(vec2 q){vec2 uv=(vec2((q.x-tB.x)/tB.z,(q.y+tB.y)/tB.z)+.5)/tB.w;vec4
 #ifdef USE_INSTANCING
 tW=instanceMatrix*tW;
 #endif
-tW=modelMatrix*tW;tW.y+=${OFF('tW.xz')};vec4 mvPosition=viewMatrix*tW;gl_Position=projectionMatrix*mvPosition;`);
+tW=modelMatrix*tW;${md==='a'?'tW.y+=aTH*tE;':'if(tHc<-1e8)tHc=terrH(tW.xz);tW.y+=tHc;'}vec4 mvPosition=viewMatrix*tW;gl_Position=projectionMatrix*mvPosition;`);
    vs=vs.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
 #if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )
-worldPosition.y+=${OFF('worldPosition.xz')};
+worldPosition.y+=${md==='a'?'aTH*tE':'(tHc>-1e8?tHc:terrH(worldPosition.xz))'};
 #endif`);
    // 비탈 그늘: 위를 보는 면의 법선을 땅 기울기만큼 눕힌다(꼭짓점 자리 모드만)
    if(md!=='a')vs=vs.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
@@ -301,7 +301,7 @@ worldPosition.y+=${OFF('worldPosition.xz')};
 #ifdef USE_INSTANCING
 tq=instanceMatrix*tq;
 #endif
-tq=modelMatrix*tq;float te=tB.z*.7,t0=terrH(tq.xz);vec2 tg=vec2(terrH(tq.xz+vec2(te,0.))-t0,terrH(tq.xz+vec2(0.,te))-t0)/te;
+tq=modelMatrix*tq;float te=tB.z*.7,t0=terrH(tq.xz);tHc=t0;vec2 tg=vec2(terrH(tq.xz+vec2(te,0.))-t0,terrH(tq.xz+vec2(0.,te))-t0)/te;
 objectNormal=normalize(objectNormal+vec3(-tg.x,0.,-tg.y)*max(objectNormal.y,0.));}`)}
   sh.vertexShader=vs};
  A0.customProgramCacheKey=function(){return 'terr:'+((this.userData&&this.userData.terr)||'v')}}
@@ -409,7 +409,7 @@ async function getCity(){
 const lampP=fetch('lamps.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const ppP=fetch('parkpaths.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const greensP=fetch('greens.json').then(r=>r.ok?r.json():null).then(J=>{if(J&&J.enc==='d1')['f','g','l','lo'].forEach(k=>(J[k]||[]).forEach(row=>{const a=row[1];for(let i=2;i<a.length;i++)a[i]+=a[i-2]}));return J}).catch(()=>null);
-const G={green:[],roofs:[]};let trees=null;const libMesh={};
+const G={green:[],roofs:[],shN:0};let trees=null;const libMesh={};
 // ---------- 차·버스(연출): 큰길(폭 10 m 이상)을 따라 움직인다. 실제 교통량 아님 ----------
 const traffic={cars:[],mesh:null,bus:null,roads:[]};let follow=null;
 function boxes(list){const pos=[],nor=[];list.forEach(([w,h,d,x,y,z])=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();g.translate(x,y,z);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array)});
@@ -815,6 +815,8 @@ function buildCity0(c){
  if(ppOn){let j=0;for(let i=0;i<tp.length;i++)if(!ppOn(tp[i][0],tp[i][1]))tp[j++]=tp[i];tp.length=j}  // 단지·가로수 나무도 공원 길·광장 위에서는 뺌
  for(let i=tp.length-1;i>0;i--){const j=(tr()*(i+1))|0;[tp[i],tp[j]]=[tp[j],tp[i]]}if(tp.length>cap){const Y=tp.filter(t=>t[8]),A=tp.filter(t=>!t[4]&&!t[8]),B=tp.filter(t=>t[4]&&!t[8]);tp.length=0;tp.push(...Y.slice(0,cap),...A.slice(0,Math.max(0,cap-Y.length)),...B.slice(0,Math.max(0,cap-Y.length-A.length)))}  // 단지 마당 나무 먼저(숲은 바닥 무늬가 받쳐 줌)
  tp.unshift(...REAL);const tpc=tp.filter(t=>t[6]===2);{let j=0;for(let i=0;i<tp.length;i++)if(tp[i][6]!==2)tp[j++]=tp[i];tp.length=j}
+ // 나무를 칸(TCH m)별로 모아 둔다: 칸마다 따로 그려 화면 밖 칸은 건너뛰고, 먼 칸은 가벼운 모양·그림자 없이(끊김 줄이기)
+ {const key=t=>Math.floor(t[0]/TCH)*4096+Math.floor(t[1]/TCH),srt=L=>{const d=L.map((t,i)=>[key(t),i<REAL.length?0:1,i,t]);d.sort((p,q)=>p[0]-q[0]||p[1]-q[1]||p[2]-q[2]);d.forEach((x,i)=>L[i]=x[3])};srt(tp);const tq=tpc.map(t=>[key(t),t]);tq.sort((p,q)=>p[0]-q[0]);tq.forEach((x,i)=>tpc[i]=x[1])}
  // 덩어리 네 개를 합친 둥근 나무 머리(연출)
  const P4=[[0,6.4,0,2.7],[1.9,5.5,.8,2.1],[-1.7,5.7,-.9,2.2],[.4,8.1,-.3,2.0],[-.8,5.3,1.8,1.9],[1.1,7.4,-1.6,1.8]];
  const crownG=(()=>{const parts=(mobile?[[0,6.4,0,2.9],[1.7,5.6,.8,2.3],[-1.5,6.2,-.9,2.4],[.3,8.0,-.2,2.1]]:P4).map(([x,y,z,r])=>{const g=new THREE.IcosahedronGeometry(r,0);g.translate(x,y,z);return g});
@@ -823,16 +825,17 @@ function buildCity0(c){
   const vc=[];for(let i=0;i<pos.length;i+=3){const t=Math.min(1,Math.max(0,(pos[i+1]-3.5)/6.5)),k=.55+.5*t*t+(nor[i+1]>.6?.08:0);vc.push(k,k*1.02,k*.96)}g.setAttribute('color',new THREE.Float32BufferAttribute(vc,3));return g})();const trunkG=new THREE.CylinderGeometry(.35,.5,4,5);trunkG.translate(0,2,0);
  const crown=new THREE.InstancedMesh(crownG,new THREE.MeshStandardMaterial({roughness:.85,vertexColors:true}),tp.length),trunk=new THREE.InstancedMesh(trunkG,new THREE.MeshStandardMaterial({color:0x6a4d36,roughness:1}),tp.length);
  const mx=new THREE.Object3D();tp.forEach(([x,y,s,v,e,st],i)=>{mx.position.set(x,0,-y);mx.rotation.y=v*6.28;mx.scale.setScalar(s);mx.updateMatrix();crown.setMatrixAt(i,mx.matrix);if(st){mx.scale.set(s*.85,s*1.45,s*.85);mx.updateMatrix()}trunk.setMatrixAt(i,mx.matrix);crown.setColorAt(i,new THREE.Color(0x5fa84e))});
- crown.castShadow=trunk.castShadow=true;crown.receiveShadow=true;world.add(crown,trunk);trees={crown,tp,trunk};
+ trees={crown,tp,trunk};
  // 침엽수(소나무·잣나무 등, 토지피복 침엽수림·혼효림): 원뿔 세 겹 + 줄기, 사철 푸름
  if(tpc.length){const parts=[[2.9,4.2,4.6],[2.3,3.8,6.6],[1.5,3.2,8.6]].map(([r,h,y])=>{const g=new THREE.ConeGeometry(r,h,mobile?6:8,1);g.translate(0,y,0);return g.toNonIndexed()});const tk=new THREE.CylinderGeometry(.28,.42,3.2,5).toNonIndexed();tk.translate(0,1.6,0);
   const pos=[],nor=[],vc=[];parts.concat([tk]).forEach((g,gi)=>{const a=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<a.length;i+=3){pos.push(a[i],a[i+1],a[i+2]);nor.push(n[i],n[i+1],n[i+2]);if(gi===3)vc.push(.42,.3,.22);else{const t=Math.min(1,Math.max(0,(a[i+1]-2.5)/8)),k=.6+.45*t+(n[i+1]>.5?.06:0);vc.push(k,k*1.02,k*.96)}}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(vc,3));
   const cone=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.9,vertexColors:true}),tpc.length);tpc.forEach(([x,y,s,v],i)=>{mx.position.set(x,0,-y);mx.rotation.y=v*6.28;mx.scale.set(s,s*(1+v*.3),s);mx.updateMatrix();cone.setMatrixAt(i,mx.matrix);cone.setColorAt(i,new THREE.Color(0x3f6b3d))});
-  cone.castShadow=true;cone.receiveShadow=true;world.add(cone);trees.cone=cone;trees.tpc=tpc}
+  trees.cone=cone;trees.tpc=tpc}
  {const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const x=cv2.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.42)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
   const cg=new THREE.PlaneGeometry(9,9);cg.rotateX(-Math.PI/2);const blob=new THREE.InstancedMesh(cg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv2),transparent:true,depthWrite:false,toneMapped:false}),tp.length);
   const m2=new THREE.Object3D();tp.forEach(([x,y,s],i)=>{m2.position.set(x,1.9,-y);m2.scale.setScalar(s);m2.updateMatrix();blob.setMatrixAt(i,m2.matrix)});blob.renderOrder=1;world.add(blob);trees.blob=blob}
+ treeChunks();
  buildTraffic(c);loadHeroes();loadBus();setTimeout(loadLiveTraffic,1500);
 }
 // ---------- 주인공 모형: 브이월드 윤곽으로 직접 지은 도서관(높이는 추정) ----------
@@ -1181,8 +1184,8 @@ function applySeason(){if(season==='겨울')winterPick();if(G.ppP)G.ppP.forEach(
    if(t[5]&&t[6]!==3){if(nb)col.setHex(t[3]<.5?0x9a8a7a:0x86786c);else if(season==='가을'&&t[3]<.6)col.setHex(t[3]<.3?0xf2c230:0xe8b020)}
    trees.crown.setColorAt(i,col);
    mx.position.set(t[0],0,-t[1]);mx.rotation.y=t[3]*6.28;if(t[5])mx.scale.set(t[2]*(nb?.5:.72),t[2]*(nb?1.15:1.3),t[2]*(nb?.5:.72));else mx.scale.set(t[2]*sc,t[2]*(nb?.8:1),t[2]*sc);mx.updateMatrix();trees.crown.setMatrixAt(i,mx.matrix)});
-  trees.crown.instanceColor.needsUpdate=true;trees.crown.instanceMatrix.needsUpdate=true;
-  if(trees.cone){trees.tpc.forEach((t,i)=>{col.setHex(s.snow?(t[3]<.4?0x4d6b55:0x3f5f48):s.bare?(t[3]<.4?0x3f6040:0x35553a):season==='봄'?(t[3]<.3?0x4f7f45:0x416f3f):0x3b663b);trees.cone.setColorAt(i,col)});trees.cone.instanceColor.needsUpdate=true}}}
+  trees.crown.instanceColor.needsUpdate=true;trees.crown.instanceMatrix.needsUpdate=true;treeDirty();
+  if(trees.cone){trees.tpc.forEach((t,i)=>{col.setHex(s.snow?(t[3]<.4?0x4d6b55:0x3f5f48):s.bare?(t[3]<.4?0x3f6040:0x35553a):season==='봄'?(t[3]<.3?0x4f7f45:0x416f3f):0x3b663b);trees.cone.setColorAt(i,col)});trees.cone.instanceColor.needsUpdate=true}treeDirty()}}
 // 수종별 계절 잎 색(실제 가로수). 벚나무는 봄에 분홍, 이팝나무는 봄에 흰 꽃, 은행나무는 가을에 노랑
 const SPC={은행나무:{봄:0x9cc94e,여름:0x6fae3f,가을:0xf2c230},느티나무:{봄:0x86c45a,여름:0x5a9a44,가을:0xc7782e},왕벚나무:{봄:0xf6bcd2,여름:0x5f9f48,가을:0xc9532e},벚나무:{봄:0xf3b0c8,여름:0x5f9f48,가을:0xc9532e},
  이팝나무:{봄:0xf3f3ea,여름:0x5c9c48,가을:0xa59a4a},버즘나무:{봄:0x8cc35a,여름:0x649f45,가을:0xc29a42},백합나무:{봄:0x8fc85c,여름:0x5f9c46,가을:0xd8b03c},회화나무:{봄:0x8fc25a,여름:0x5d9a48,가을:0xd9bd4a},
@@ -1217,7 +1220,7 @@ function applyTime(){const h=hour,maxEl={봄:58,여름:75,가을:48,겨울:30}[s
 function applyLayers(){if(!LAY.names)signs.forEach(m=>m.visible=false);
  if(traffic.mesh&&!LAY.car)traffic.mesh.visible=false;if(traffic.bus&&!LAY.bus){traffic.bus.visible=false;traffic.cars.forEach(c=>{if(c.label)c.label.visible=false})}
  if(walkMesh&&!LAY.ppl)walkMesh.visible=false;if(typeof ppl!=='undefined')ppl.visible=LAY.ppl;
- if(trees){trees.crown.visible=trees.trunk.visible=LAY.tree;if(trees.blob)trees.blob.visible=LAY.tree;if(trees.cone)trees.cone.visible=LAY.tree}
+ if(trees){trees.on=LAY.tree;if(trees.blob)trees.blob.visible=LAY.tree}
  (G.propMeshes||[]).forEach(m=>m.visible=LAY.props&&!m.userData.off);if(G.pool&&!LAY.props)G.pool.visible=false}
 $('#lay').addEventListener('change',e=>{const k=e.target.dataset.k;if(k)LAY[k]=e.target.checked;if(k==='tflow')tlPaint()});
 {const pb=$('#panelBtn'),tg=o=>{document.body.classList.toggle('panel',o);pb.setAttribute('aria-expanded',o)};pb.onclick=()=>tg(!document.body.classList.contains('panel'));$('#scrim').onclick=()=>tg(false);
@@ -1398,8 +1401,49 @@ let fpsN=0,fpsT=0,fpsLast=0,fpsDone=false;
 function measure(now){if(fpsDone||qual!=='auto'||!lastCity)return;if(fpsLast){const dt=now-fpsLast;if(dt<500){fpsN++;fpsT+=dt}}fpsLast=now;
  if(fpsN>=40){const avg=fpsT/fpsN;fpsN=0;fpsT=0;if(avg>45&&qLevel!=='low'&&qLevel!=='phone')setQuality(qLevel==='high'?'mid':'low');else fpsDone=true}}
 // 멀리 볼수록 나무·차 수를 줄임(멀리선 어차피 작게 보임)
-function applyLOD(dist){const q=QL[qLevel],far=dist>5000?q.tree[2]:dist>1800?q.tree[1]:q.tree[0];
- if(trees){const n=Math.floor(trees.tp.length*far);trees.crown.count=trees.trunk.count=n;if(trees.blob)trees.blob.count=n;if(trees.cone)trees.cone.count=Math.floor(trees.tpc.length*far)}
+// 나무 칸: 큰 나무 묶음 하나(8만 그루 × 120 삼각형, 그림자까지 두 번)를 칸별로 나눠
+//  ① 화면·그림자 범위 밖 칸은 안 그림 ② 카메라에서 TNEAR 밖 칸은 둥근 덩어리 하나(20 삼각형)·줄기 없음·그림자 안 드리움
+//  ③ 칸까지 거리로 그루 수를 줄임(전에는 보는 곳 거리 하나로 도시 전체를 줄였음). 색·자리 자료는 큰 묶음의 배열을 그대로 나눠 씀(subarray)
+const TCH=800;let TNEAR=1100;
+function treeChunks(){if(!trees)return;const T=trees;T.ch=[];T.on=true;
+ const farG=(()=>{const g=new THREE.IcosahedronGeometry(3.3,0).toNonIndexed();g.scale(1,.92,1);g.translate(0,6.5,0);const a=g.attributes.position.array,vc=[];for(let i=0;i<a.length;i+=3){const t=Math.min(1,Math.max(0,(a[i+1]-3.5)/6.5));const k=.55+.5*t*t;vc.push(k,k*1.02,k*.96)}g.setAttribute('color',new THREE.Float32BufferAttribute(vc,3));return g})();
+ const farC=(()=>{const g=new THREE.ConeGeometry(2.6,8.4,5,1).toNonIndexed();g.translate(0,6.4,0);const a=g.attributes.position.array,vc=[];for(let i=0;i<a.length;i+=3){const k=.6+.45*Math.min(1,Math.max(0,(a[i+1]-2.5)/8));vc.push(k,k*1.02,k*.96)}g.setAttribute('color',new THREE.Float32BufferAttribute(vc,3));return g})();
+ const view=(src,s,e,isz)=>{const a=new THREE.InstancedBufferAttribute(src.array.subarray(s*isz,e*isz),isz);a.setUsage(THREE.DynamicDrawUsage);return a};
+ const geo=g=>{const n=new THREE.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);if(g.index)n.setIndex(g.index);return n};
+ const mk=(G0,mat,big,s,e,shadow)=>{const m=new THREE.InstancedMesh(geo(G0),mat,e-s);m.instanceMatrix=view(big.instanceMatrix,s,e,16);if(big.instanceColor)m.instanceColor=view(big.instanceColor,s,e,3);m.castShadow=shadow;m.receiveShadow=true;m.visible=false;m.frustumCulled=true;world.add(m);return m};  // InstancedMesh 는 기본이 안 거름(false) → 칸 둘레 구로 거름
+ const groups=(L,fn)=>{let s=0;for(let i=1;i<=L.length;i++){if(i===L.length||Math.floor(L[i][0]/TCH)!==Math.floor(L[s][0]/TCH)||Math.floor(L[i][1]/TCH)!==Math.floor(L[s][1]/TCH)){fn(s,i);s=i}}};
+ const box=(L,s,e)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=s;i<e;i++){const t=L[i];if(t[0]<x0)x0=t[0];if(t[0]>x1)x1=t[0];if(t[1]<y0)y0=t[1];if(t[1]>y1)y1=t[1]}return[x0,y0,x1,y1]};
+ if(!T.crown.instanceColor)T.crown.setColorAt(0,new THREE.Color(0x5fa84e));
+ groups(T.tp,(s,e)=>{const b=box(T.tp,s,e);T.ch.push({b,s,e,n:e-s,real:0,near:[mk(T.crown.geometry,T.crown.material,T.crown,s,e,true),mk(T.trunk.geometry,T.trunk.material,T.trunk,s,e,true)],far:[mk(farG,T.crown.material,T.crown,s,e,false)]})});
+ if(T.cone){if(!T.cone.instanceColor)T.cone.setColorAt(0,new THREE.Color(0x3f6b3d));groups(T.tpc,(s,e)=>{const b=box(T.tpc,s,e);T.ch.push({b,s,e,n:e-s,near:[mk(T.cone.geometry,T.cone.material,T.cone,s,e,true)],far:[mk(farC,T.cone.material,T.cone,s,e,false)]})})}
+ T.chBS=0}
+function treeDirty(){if(!trees||!trees.ch)return;trees.ch.forEach(c=>c.near.concat(c.far).forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}))}
+function treeBS(){const T=trees,hm=TERR.ok?(TERR.max||0):0;T.ch.forEach(c=>{const[x0,y0,x1,y1]=c.b,cx=(x0+x1)/2,cz=-(y0+y1)/2;let h=0;if(TERR.ok)for(const[u,v]of[[x0,y0],[x1,y0],[x0,y1],[x1,y1],[(x0+x1)/2,(y0+y1)/2]])h=Math.max(h,hz(u,-v));
+  const r=Math.hypot(x1-x0,y1-y0)/2+30+h*1.4+(hm?40:0);c.near.concat(c.far).forEach(m=>{const g=m.geometry;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,10+h*1.6,cz),r);g.boundingBox=null})});T.chBS=TERR.ok?2:1}
+const _tv=new THREE.Vector3();
+function treeLOD(q){const T=trees;if(!T||!T.ch)return;if(T.chBS!==(TERR.ok?2:1))treeBS();const on=T.on!==false,cx=C.position.x,cy=C.position.y,cz=-C.position.z;
+ T.ch.forEach(c=>{const[x0,y0,x1,y1]=c.b,dx=Math.max(x0-cx,0,cx-x1),dy=Math.max(y0-cz,0,cz-y1),d=Math.hypot(dx,dy,Math.max(0,cy-150)*.6);
+  const k=TILEMODE?q.tree[0]:d>5000?q.tree[2]:d>1800?q.tree[1]:q.tree[0],n=Math.max(0,Math.min(c.n,Math.ceil(c.n*k))),near=TILEMODE||d<TNEAR;
+  c.near.forEach(m=>{m.visible=on&&near&&n>0;m.count=n});c.far.forEach(m=>{m.visible=on&&!near&&n>0;m.count=n})})}
+// 큰 한 덩어리 도형(인근 시 바닥·길·건물, 도시 녹지·공원 덮개 등)을 칸으로 나눈 자식들을 붙인다(꼭짓점 자료는 같이 씀, 칸마다 번호표만 따로).
+//  가까이 볼 땐 자식 칸만(화면 밖 칸은 안 그림), 멀리서 전체를 볼 땐 원래 한 덩어리(그리기 횟수 늘지 않게). 끊김 줄이기
+const SPL=[];
+function splitBig(root,minTri,cell,skip){if(mobile)return;const t0=performance.now();let nk=0;const list=[];root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||m.userData.kid||m.userData.split||m===skip)return;if(Array.isArray(m.material)||(m.material.userData&&m.material.userData.terr==='a'))return;
+  const g=m.geometry,pa=g.attributes.position;if(!pa||!pa.array||pa.isInterleavedBufferAttribute||g.groups.length>1)return;const ix=g.index?g.index.array:null,nT=((ix?ix.length:pa.count)/3)|0;if(nT>=minTri)list.push(m)});
+ list.forEach(m=>{const g=m.geometry,a=g.attributes.position.array,ix=g.index?g.index.array:null,nT=((ix?ix.length:a.length/3)/3)|0,cells=new Map();
+  for(let t=0;t<nT;t++){const i0=ix?ix[t*3]:t*3,i1=ix?ix[t*3+1]:t*3+1,i2=ix?ix[t*3+2]:t*3+2,cx=(a[i0*3]+a[i1*3]+a[i2*3])/3,cz=(a[i0*3+2]+a[i1*3+2]+a[i2*3+2])/3,k=Math.floor(cx/cell)*65536+Math.floor(cz/cell);let c=cells.get(k);if(!c){c=[];cells.set(k,c)}c.push(i0,i1,i2)}
+  if(cells.size<2)return;const kids=[];
+  cells.forEach(L=>{const ng=new THREE.BufferGeometry();for(const k in g.attributes)ng.setAttribute(k,g.attributes[k]);const arr=new Uint32Array(L);ng.setIndex(new THREE.BufferAttribute(arr,1));ng.index.onUpload(function(){this.array=null});
+   let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;for(let i=0;i<arr.length;i++){const v=arr[i]*3,x=a[v],y=a[v+1],z=a[v+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}
+   let h=0;if(TERR.ok&&!(m.material.userData&&m.material.userData.terr==='off'))for(const[u,v]of[[x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2]])h=Math.max(h,hz(u,v));
+   ng.boundingBox=new THREE.Box3(new THREE.Vector3(x0,y0,z0),new THREE.Vector3(x1,y1,z1));ng.boundingSphere=new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2+h*1.2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+h*1.4+(TERR.ok?30:0));ng.userData={tbs:1};
+   const k=new THREE.Mesh(ng,m.material);k.castShadow=m.castShadow;k.receiveShadow=m.receiveShadow;k.renderOrder=m.renderOrder;if(m.customDepthMaterial)k.customDepthMaterial=m.customDepthMaterial;k.userData={kid:1,tf:1};k.visible=false;m.add(k);kids.push(k)});
+  m.userData.split=kids;SPL.push(m);nk+=kids.length});
+ dlog('칸 나누기 '+list.length+'개 → '+nk+'칸 '+((performance.now()-t0)|0)+'ms')}
+let splWhole=null;function splitLOD(dist){const w=dist>4500||TILEMODE;if(w===splWhole&&!SPL.dirty)return;splWhole=w;SPL.dirty=false;for(let i=SPL.length-1;i>=0;i--){const m=SPL[i];if(!m.parent){SPL.splice(i,1);continue}m.geometry.setDrawRange(0,w?Infinity:0);m.userData.split.forEach(k=>k.visible=!w)}}
+function applyLOD(dist){splitLOD(dist);if(G.ao)G.ao.visible=dist<6000;  // 건물 밑 그늘 띠는 멀리선 한 점도 안 됨
+ const q=QL[qLevel],far=dist>5000?q.tree[2]:dist>1800?q.tree[1]:q.tree[0];
+ if(trees){const n=Math.floor(trees.tp.length*far);if(trees.blob)trees.blob.count=n;treeLOD(q)}
  if(traffic.mesh){const na=traffic.cars.reduce((a,c)=>a+(!c.bus&&!c.hide?1:0),0);traffic.mesh.count=TL.est?na:Math.floor(na*(dist<1800?1:q.car))}
  if(!q.props)(G.propMeshes||[]).forEach(m=>m.visible=false)}
 // ---------- 공유 주소·QR ----------
@@ -1568,9 +1612,10 @@ function frameBody(now){if(LBLG.size)declutter();
   if(TERR.ok){TERR.E=TU.tE.value=terrE(camDist());if(!TILEMODE){const ty=tyS(O.target.x,O.target.z),dy=(ty-O.target.y)*.15;if(!anim&&Math.abs(dy)>.005){O.target.y+=dy;C.position.y+=dy;if(zoomGoal){zoomGoal.t.y+=dy;zoomGoal.p.y+=dy}}const cy=tyS(C.position.x,C.position.z)+12;if(C.position.y<cy)C.position.y=cy}}
  O.update();
  const dist=camDist();
- world.scale.y=1+1.6*Math.min(1,Math.max(0,(dist-2500)/8000));const s=Math.min(9500,Math.max(350,dist*.7)),d=sun.userData.dir||v3.set(0,1,0);
- sun.target.position.copy(O.target);sun.position.copy(O.target).addScaledVector(d,s*2.2);
- const sc=sun.shadow.camera;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=10;sc.far=s*5;sc.updateProjectionMatrix();
+ world.scale.y=1+1.6*Math.min(1,Math.max(0,(dist-2500)/8000));// 그림자: 범위는 단계(약 12%)로, 중심은 범위/16 칸에 맞춰 옮기고, 바뀔 때만 다시 그림(그 밖엔 세 장에 한 번: 움직이는 차·사람). 매 장 다시 그리던 것(약 15 ms) 줄이기
+ const s=Math.pow(2,Math.ceil(Math.log2(Math.min(9500,Math.max(350,dist*.7)))*6)/6),d=sun.userData.dir||v3.set(0,1,0),sg=s/16,tx=Math.round(O.target.x/sg)*sg,ty=Math.round(O.target.y/sg)*sg,tz=Math.round(O.target.z/sg)*sg,shK=s+'|'+tx+'|'+ty+'|'+tz+'|'+d.x.toFixed(3)+'|'+d.y.toFixed(3)+'|'+d.z.toFixed(3)+'|'+world.scale.y.toFixed(2);
+ R.shadowMap.autoUpdate=false;if(shK!==G.shK||TILEMODE){G.shK=shK;sun.target.position.set(tx,ty,tz);sun.position.set(tx,ty,tz).addScaledVector(d,s*2.2);
+ const sc=sun.shadow.camera;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=10;sc.far=s*5;sc.updateProjectionMatrix();R.shadowMap.needsUpdate=true}else if(++G.shN%3===0)R.shadowMap.needsUpdate=true;
  const yaw=Math.atan2(C.position.x-O.target.x,C.position.z-O.target.z),ss=dist<1100?.42+.58*dist/1100:dist/1100;pins.forEach(p=>p.scale.setScalar(p.userData.lib===sel?1.25:1));railG.st.forEach(m=>{m.visible=LAY.names&&dist<6000});railG.lines.forEach(m=>{m.visible=dist>1400});markSigns.forEach(m=>{m.rotation.y=yaw;m.scale.setScalar(ss);m.visible=LAY.names&&dist<2600});signs.forEach(m=>{m.rotation.y=yaw;m.scale.setScalar(ss*(m.parent&&m.parent.userData.lib===sel?1.25:1));m.visible=m.userData.pub?dist<3200:dist<1500});
  // 밤에 멀리서 보면 길이 가로등 빛으로 금빛 선처럼(연출)
  if(G.roadBase&&G.roadMat){const k=(G.nightK||0)*Math.min(1,Math.max(0,(dist-1200)/4000));G.roadMat.emissiveIntensity=G.roadBase[0]+k*.55;G.roadMat2.emissiveIntensity=G.roadBase[1]+k*.3}
@@ -1626,7 +1671,7 @@ function buildOuter(){const o=G.outerData;if(!o||G.outerSeason===season)return;G
   // 부천 안쪽 칸은 뺀다(부천 땅에 가려 안 보이고, 언덕에서는 거친 이웃 바닥이 부천 숲 위로 비쳐 보임)
    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const cx=x0+(i+.5)*gx,cy=y0+(j+.5)*gy;if(inCityXY(cx,cy)&&dAt(cx,cy)>Math.max(gx,gy)*1.5)continue;const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,b,d,a,d,c)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false}));m.renderOrder=-2;m.receiveShadow=true;grp.add(m);G.outerGround=m}
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false}));m.renderOrder=-2;m.receiveShadow=true;grp.add(m);G.outerGround=m;terrFit(m,1.2,100)}  // 흐려지는 이웃 바닥은 언덕을 조금 굵게 따라감(삼각형 줄이기)
  if(o.g&&o.g.length)grp.add(flat(o.g,-.45,GN,GM,off(lam(),1)));
  // 인근 시 땅 쓰임새(환경부 토지피복지도): 논밭·숲·풀밭·습지를 부천과 같은 계절 색으로, 멀어질수록 회색 바닥에 녹아들게
  {const LO=(lastCity&&lastCity.gr&&lastCity.gr.lo)||[];if(LO.length){const by={};LO.forEach(([k,f])=>(by[k]??=[]).push(f));
@@ -1648,16 +1693,16 @@ function buildOuter(){const o=G.outerData;if(!o||G.outerSeason===season)return;G
  BK.forEach(({pos,col,idx},i)=>{const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setIndex(idx);bg.computeVertexNormals();
   const bm=new THREE.Mesh(bg,lam({side:THREE.DoubleSide}));bm.castShadow=false;bm.receiveShadow=true;grp.add(bm);if(i)G.outerFar=bm});
  if(G.outerFar)G.outerFar.visible=qLevel!=='low';
- terrFit(grp,.6,50);grp.traverse(m=>{if(m.isMesh&&m.geometry&&typeof freezeGeo==='function'&&m!==G.outerGround)freezeGeo(m.geometry)});
+ terrFit(grp,.6,50);splitBig(grp,30000,2500,G.outerGround);SPL.dirty=true;grp.traverse(m=>{if(m.isMesh&&m.geometry&&!m.userData.kid&&typeof freezeGeo==='function'&&m!==G.outerGround)freezeGeo(m.geometry)});
  world.add(grp);G.outer=grp;outerNight()}
 // 밤: 이웃 건물이 새까맣게 뭉치지 않게 아주 옅은 남색 빛, 이웃 이름은 어두운 글자 대신 밝은 글자
 function outerNight(){const k=G.nightK||0;document.body.classList.toggle('nt',k>.3);if(!G.outer)return;G.outer.traverse(m=>{if(m.isMesh&&m!==G.outerGround&&m.material.emissive)m.material.emissive.setRGB(.035*k,.045*k,.075*k)})}
 let lastCity=null;
-Promise.all([getCity(),greensP,ppP,terrP,lampP,lsP]).then(([c,gr,pp,_t,lm])=>{terrPads();if(c){c.gr=gr;c.pp=pp;c.lm=lm;lastCity=c;buildCity(c);try{buildLibSite()}catch(e){console.warn('도서관 둘레',e)}terrFit(world);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
+Promise.all([getCity(),greensP,ppP,terrP,lampP,lsP]).then(([c,gr,pp,_t,lm])=>{terrPads();if(c){c.gr=gr;c.pp=pp;c.lm=lm;lastCity=c;buildCity(c);try{buildLibSite()}catch(e){console.warn('도서관 둘레',e)}terrFit(world);splitBig(world,100000,1500);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=6fc46d1-1797661717';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=9436df6-1797661909';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1665,6 +1710,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=6fc46d1-1797661717" data-host="header h1" data-style="margin-left:8px" defer></script>
+<script src="music.js?v=9436df6-1797661909" data-host="header h1" data-style="margin-left:8px" defer></script>
 </body>
 </html>
