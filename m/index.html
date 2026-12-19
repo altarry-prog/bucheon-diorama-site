@@ -50,7 +50,7 @@ body.map #mapwrap{display:block}#map{position:absolute;inset:0;background:#eceff
 <div id="view" aria-label="미리 그린 장면, 옆으로 밀면 돌아갑니다"><div id="dn" role="group" aria-label="낮과 밤"><button type="button" data-v="day" aria-pressed="true">낮</button><button type="button" data-v="night" aria-pressed="false">밤</button></div><div id="spin">← 옆으로 밀면 돌아가요 →</div><span class="tag" id="tag">미리 그린 장면</span></div>
 <section id="mapwrap" aria-label="부천 전체 미리 그린 지도"><div id="map"></div><div id="dir" role="group" aria-label="바라보는 쪽"><button type="button" data-a="0" aria-pressed="true">북</button><button type="button" data-a="90" aria-pressed="false">동</button><button type="button" data-a="180" aria-pressed="false">남</button><button type="button" data-a="270" aria-pressed="false">서</button></div><div id="mapmsg"></div></section>
 <main id="info"></main>
-<script src="../ask.js?v=8e0ba0d-1797652979" defer></script>
+<script src="../ask.js?v=1b6bf6d-1797653469" defer></script>
 <script src="./lib/leaflet.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -111,5 +111,5 @@ fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs
  $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(d.libs.find(l=>l.id===b.dataset.id))});
  pick(d.libs.find(l=>/상동/.test(l.name))||d.libs[0])});
 window.__askGo=id=>{const l=D&&D.libs.find(x=>x.id===id);if(l){if(document.body.classList.contains('map'))document.querySelector('#tabs [data-t=lib]')?.click();pick(l)}else location.href='../?3d#lib='+encodeURIComponent(id)};
-</script><script src="../music.js?v=8e0ba0d-1797652979" data-base="../" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400" defer></script>
+</script><script src="../music.js?v=1b6bf6d-1797653469" data-base="../" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400" defer></script>
 </body></html>
