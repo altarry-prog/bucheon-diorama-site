@@ -7,7 +7,7 @@
 <meta name="claude:search" content="부천시 전체를 미니어처 디오라마처럼 세운 3D 지도입니다. 실제 건물 윤곽, 길과 철도, 하천, 공원 숲 위에 공공도서관과 작은도서관이 표시되고, 계절과 시간 막대를 움직이면 햇빛과 그림자, 밤의 창문 불빛과 나무 색이 바뀝니다. 도서관을 누르면 개관·규모·운영 정보와 출처가 뜹니다. 디오라마, 3D 도시 지도, 미니어처 도시.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="ask.js?v=e1f5dc6-1797646476" async></script>
+<script src="ask.js?v=e9d2da8-1797648571" async></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#e2eef3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0b1620);--ink:light-dark(#0f1d26,#e8f1f5);--mute:light-dark(#4a5f6a,#9db3be);--card:light-dark(#ffffff,#122431);--line:light-dark(#d5e1e6,#22394a);--pub:#2b6cff;--sm:#ff2e7e;--warn:#ffb000}
@@ -299,6 +299,7 @@ async function getCity(){
  catch(e){return null}}
 
 // 나무·조경 공개 자료(web/greens.json, src/prep_greens.py): 숲 종류(활엽·침엽·혼효)·풀밭 구역·실제 가로수 위치와 수종
+const ppP=fetch('parkpaths.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const greensP=fetch('greens.json').then(r=>r.ok?r.json():null).then(J=>{if(J&&J.enc==='d1')['f','g','l','lo'].forEach(k=>(J[k]||[]).forEach(row=>{const a=row[1];for(let i=2;i<a.length;i++)a[i]+=a[i-2]}));return J}).catch(()=>null);
 const G={green:[],roofs:[]};let trees=null;const libMesh={};
 // ---------- 차·버스(연출): 큰길(폭 10 m 이상)을 따라 움직인다. 실제 교통량 아님 ----------
@@ -515,6 +516,12 @@ function buildCity0(c){
    BL.forEach(([x,y,v],i)=>{o.position.set(x,.5,-y);o.rotation.set(v<.5?Math.PI/2:0,v*6.28,0);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;world.add(m);G.bales=m}}
  G.water=flatPoly(c.w.map(([k,f])=>pts(f)).concat(((c.gr&&c.gr.l)||[]).filter(r=>r[0]==='wa').map(([k,f])=>pts(f))),1.0,0x3d8fc6);G.water.material.roughness=.25;G.water.material.metalness=.1;world.add(G.water);
  G.stream=ribbonMesh(c.ws,1.1,G.water.material);world.add(G.stream);
+ // 공원 안 산책길·광장·놀이터(parkpaths.json, Overture/OSM 실제 자리): 나무로만 덮던 공원에 길이 보이게
+ if(c.pp){const PA=c.pp.a||[],PP=c.pp.p||[],AC={pl:0xd48a62,pi:0xb98a64,sq:0xe0d6c2,gd:0xa7c96f},OM=m=>{m.material.polygonOffset=true;m.material.polygonOffsetFactor=-7;m.material.polygonOffsetUnits=-30;m.renderOrder=7;m.receiveShadow=true;return m};
+  G.ppA=[];['sq','gd','pi','pl'].forEach(k=>{const L=PA.filter(r=>r[0]===k).map(r=>pts(r.slice(1)));if(!L.length)return;const m=OM(flatPoly(L,.86,AC[k]));m.userData.k='pp_'+k;world.add(m);G.ppA.push(m)});
+  const PC=[0xe3d5b6,0xe8e0cf,0xcdbfa6,0xcf9a84,0xc8aa82],edge=new THREE.MeshStandardMaterial({color:0xb8a98c,roughness:1});edge.polygonOffset=true;edge.polygonOffsetFactor=-7;edge.polygonOffsetUnits=-32;
+  G.ppEdge=ribbonMesh(PP.map(r=>[r[1]+.9,r.slice(2)]),.9,edge);G.ppEdge.renderOrder=7;world.add(G.ppEdge);G.ppP=[];
+  [0,1,2,3,4].forEach(k=>{const L=PP.filter(r=>r[0]===k).map(r=>[r[1],r.slice(2)]);if(!L.length)return;const m=new THREE.MeshStandardMaterial({color:PC[k],roughness:.95});m.polygonOffset=true;m.polygonOffsetFactor=-8;m.polygonOffsetUnits=-36;const me=ribbonMesh(L,.92,m);me.renderOrder=8;me.userData.k='pp'+k;me.userData.c0=PC[k];world.add(me);G.ppP.push(me)})}
  const major=c.r.filter(r=>r[0]>=10),minor=c.r.filter(r=>r[0]<10);
  G.roadMat=new THREE.MeshStandardMaterial({color:0x5f656b,roughness:.95,emissive:0xffa64d,emissiveIntensity:0});
  G.roadMat2=new THREE.MeshStandardMaterial({color:0x7b8187,roughness:.95,emissive:0xffa64d,emissiveIntensity:0});
@@ -626,6 +633,12 @@ function buildCity0(c){
  const GR=c.gr&&c.gr.f.length?c.gr:null;
  c.g.forEach(([k,f])=>{const dens={park:1/40,forest:GR?0:1/20,grass:1/380}[k];if(!dens)return;fill(pts(f),dens,null)});
  if(GR)GR.f.forEach(([k,f])=>fill(pts(f),1/20,k));
+ // 공원 길·광장·놀이터 위에는 나무를 두지 않는다(길이 보이게)
+ if(c.pp){const CS=30,pg=new Map(),put=(k,v)=>(pg.get(k)||pg.set(k,[]).get(k)).push(v);
+  (c.pp.p||[]).forEach(r=>{const f=r.slice(2),m=r[1]/2+2.2;for(let i=0;i+3<f.length;i+=2){const ax=f[i],ay=f[i+1],bx=f[i+2],by=f[i+3];for(let gx=Math.floor((Math.min(ax,bx)-m)/CS);gx<=Math.floor((Math.max(ax,bx)+m)/CS);gx++)for(let gy=Math.floor((Math.min(ay,by)-m)/CS);gy<=Math.floor((Math.max(ay,by)+m)/CS);gy++)put(gx+','+gy,[0,ax,ay,bx,by,m])}});
+  (c.pp.a||[]).forEach(r=>{if(r[0]==='gd')return;const p=pts(r.slice(1));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;p.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});for(let gx=Math.floor(x0/CS);gx<=Math.floor(x1/CS);gx++)for(let gy=Math.floor(y0/CS);gy<=Math.floor(y1/CS);gy++)put(gx+','+gy,[1,p])});
+  const onPath=(x,y)=>{const L=pg.get(Math.floor(x/CS)+','+Math.floor(y/CS));if(!L)return false;for(const v of L){if(v[0]===1){if(inPoly(x,y,v[1]))return true}else{const dx=v[3]-v[1],dy=v[4]-v[2],l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-v[1])*dx+(y-v[2])*dy)/l2)),ex=v[1]+dx*t-x,ey=v[2]+dy*t-y;if(ex*ex+ey*ey<v[5]*v[5])return true}}return false};
+  let j=0;for(let i=0;i<tp.length;i++)if(!onPath(tp[i][0],tp[i][1]))tp[j++]=tp[i];tp.length=j}
  // 실제 가로수(산림청 도시숲가로수관리 + OSM): 자리·수종·굵기(흉고직경) 그대로
  const REAL=[],rg=new Map(),rk=(x,y)=>Math.floor(x/14)+','+Math.floor(y/14);
  if(c.gr)c.gr.t.forEach(([x,y,sp,d])=>{const s=Math.min(1.5,Math.max(.6,.55+(d||18)/40));REAL.push([x,y,s,tr(),0,1,3,c.gr.sp[sp]]);const kk=rk(x,y);(rg.get(kk)||rg.set(kk,[]).get(kk)).push([x,y])});
@@ -870,7 +883,7 @@ $('#names').innerHTML=L.map(l=>`<option value="${esc(l.name)}">`).join('');
 $('#find').addEventListener('change',e=>{const l=L.find(x=>x.name===e.target.value.trim())||L.find(x=>x.name.includes(e.target.value.trim()));if(!l)return;const p=pins.find(q=>q.userData.lib===l);
  e.target.blur();O.autoRotate=false;if(p){views['_f']={t:[p.position.x,0,p.position.z],d:850,a:.95};go('_f')}show(l)});
 window.__askGo=id=>{const it=document.getElementById('intro');if(it){it.style.opacity=0;setTimeout(()=>it.remove(),400)}const l=L.find(x=>x.id===id);if(!l)return;const p=pins.find(q=>q.userData.lib===l);O.autoRotate=false;if(p){views['_f']={t:[p.position.x,0,p.position.z],d:850,a:.95};go('_f')}show(l)};if(window.__askPending){window.__askGo(window.__askPending);window.__askPending=null}
-function applySeason(){if(season==='겨울')winterPick();if(G.bales)G.bales.visible=season==='가을'||season==='겨울';if(G.bund)G.bund.material.color.setHex(SEASON[season].snow?0xeef1f2:season==='여름'?0xc9c8a2:0xd8cfb8);if(G.outerData)buildOuter();if(G.bloom){G.bloom.userData.off=!!(SEASON[season].snow||SEASON[season].bare);G.bloom.visible=LAY.props&&!G.bloom.userData.off}const s=SEASON[season];const ph=photo&&aerialOK;
+function applySeason(){if(season==='겨울')winterPick();if(G.ppP)G.ppP.forEach(m=>m.material.color.setHex(SEASON[season].snow?0xf1f4f6:m.userData.c0));if(G.bales)G.bales.visible=season==='가을'||season==='겨울';if(G.bund)G.bund.material.color.setHex(SEASON[season].snow?0xeef1f2:season==='여름'?0xc9c8a2:0xd8cfb8);if(G.outerData)buildOuter();if(G.bloom){G.bloom.userData.off=!!(SEASON[season].snow||SEASON[season].bare);G.bloom.visible=LAY.props&&!G.bloom.userData.off}const s=SEASON[season];const ph=photo&&aerialOK;
  ground.material.color.setHex(ph?{봄:0xffffff,여름:0xf2fbea,가을:0xfff0d8,겨울:0xc9d0d4}[season]:s.ground);
  ground.material.emissive.setHex(ph&&s.snow?0xe8eef2:0x000000);ground.material.emissiveIntensity=ph&&s.snow?.38:0;
  G.green.forEach(m=>{if(m.userData.k==='forest'||m.userData.k==='park'||m.userData.k==='wt'){if(!m.userData.cmap&&m.material.map)m.userData.cmap=m.material.map;const want=s.snow?null:m.userData.cmap||null;if(m.material.map!==want){m.material.map=want;m.material.needsUpdate=true}}
@@ -1179,6 +1192,7 @@ function honest(c){const n=c?c.count:null;$('#honest').innerHTML=[
  n?(n.vworld?`건물 높이: 지상층수 × 3.2 m ${num(n.height_floors)}동, 층수가 없는 ${num(n.height_est)}동은 6 m로 둠`:`건물 높이: 실제 높이 ${num(n.height_real)}동, 층수로 셈 ${num(n.height_floors)}동, 나머지 ${num(n.height_est)}동은 건물 종류로 추정`):'',
  aerialOK?'바닥 사진: 브이월드(국토교통부) 영상지도. 찍은 날짜는 자료에 따라 다름':'',
  '길·철도·하천·공원 모양: 실제 자료(Overture Maps)',
+ '공원 안 산책길·광장·놀이터·운동장 자리: 실제 자료(Overture Maps 2026-11-18.0, 원천 © OpenStreetMap 기여자 ODbL). 길 색과 너비는 종류별 대략값(연출)',
  c&&c.gr?`숲 종류·풀밭: 실제 자료(환경부 세분류 토지피복지도 2025, 공공누리 제1유형) — 활엽수림·침엽수림·혼효림 구역에 그 종류 나무를 심음. 나무 한 그루 한 그루 자리는 연출`:'',
  c&&c.gr&&c.gr.l?`논·밭·비닐하우스·과수원·습지·운동장·빈 땅·하천 구역: 실제 자료(같은 토지피복지도). 논둑·이랑 무늬, 하우스 동 수·자리는 연출. 아파트 마당 잔디와 조경수는 연출(6층 넘는 공동주택 둘레 14 m). 겨울 눈은 실제 날씨(눈이 오거나 0.5 cm 넘게 쌓였을 때)에만`:'',
  c&&c.gr?`가로수: 실제 자료 ${num(c.gr.count.trees_kfs)}그루(산림청 도시숲가로수관리 가로수 현황 — 자리·수종·굵기)와 OpenStreetMap 나무 ${num(c.gr.count.trees_osm)}그루. 자료가 없는 길의 가로수는 연출`:'',
@@ -1348,11 +1362,11 @@ function buildOuter(){const o=G.outerData;if(!o||G.outerSeason===season)return;G
 // 밤: 이웃 건물이 새까맣게 뭉치지 않게 아주 옅은 남색 빛, 이웃 이름은 어두운 글자 대신 밝은 글자
 function outerNight(){const k=G.nightK||0;document.body.classList.toggle('nt',k>.3);if(!G.outer)return;G.outer.traverse(m=>{if(m.isMesh&&m!==G.outerGround&&m.material.emissive)m.material.emissive.setRGB(.035*k,.045*k,.075*k)})}
 let lastCity=null;
-Promise.all([getCity(),greensP]).then(([c,gr])=>{if(c){c.gr=gr;lastCity=c;buildCity(c);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
+Promise.all([getCity(),greensP,ppP]).then(([c,gr,pp])=>{if(c){c.gr=gr;c.pp=pp;lastCity=c;buildCity(c);setTimeout(loadOuter,1500);applyPhoto();applySeason();applyTime();honest(c)}updateOpen();openFromHash();loadPlaces();setPeople();
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=e1f5dc6-1797646476';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=e9d2da8-1797648571';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1360,6 +1374,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=e1f5dc6-1797646476" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
+<script src="music.js?v=e9d2da8-1797648571" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
 </body>
 </html>
