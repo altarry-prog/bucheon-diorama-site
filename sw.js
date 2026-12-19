@@ -1,6 +1,6 @@
 // 부천 도서관 디오라마: 한 번 받은 파일을 저장해 두고, 새 판이 있으면 다음에 열 때 바뀐다
-const V = 'dio-1b6bf6d-1797653469';
-const CORE = ['./', 'index.html', 'city.json', 'bus.json', 'places.json', 'population.json', 'zoning.json', 'floors.json', 'models-pack.json', 'people.json', 'icon-192.png'];
+const V = 'dio-81cfad5-1797653533';
+const CORE = ['./', 'index.html', 'city.json', 'bus.json', 'places.json', 'population.json', 'zoning.json', 'floors.json', 'models-pack.json', 'people.json', 'terrain.json', 'terrain.png', 'icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))).catch(() => {})).then(() => self.skipWaiting()));
 });
