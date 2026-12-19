@@ -7,7 +7,7 @@
 <meta name="claude:search" content="부천시 전체를 미니어처 디오라마처럼 세운 3D 지도입니다. 실제 건물 윤곽, 길과 철도, 하천, 공원 숲 위에 공공도서관과 작은도서관이 표시되고, 계절과 시간 막대를 움직이면 햇빛과 그림자, 밤의 창문 불빛과 나무 색이 바뀝니다. 도서관을 누르면 개관·규모·운영 정보와 출처가 뜹니다. 디오라마, 3D 도시 지도, 미니어처 도시.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="ask.js?v=81cfad5-1797653533" async></script>
+<script src="ask.js?v=4f9779d-1797653730" async></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#e2eef3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0b1620);--ink:light-dark(#0f1d26,#e8f1f5);--mute:light-dark(#4a5f6a,#9db3be);--card:light-dark(#ffffff,#122431);--line:light-dark(#d5e1e6,#22394a);--pub:#2b6cff;--sm:#ff2e7e;--warn:#ffb000}
@@ -1476,7 +1476,7 @@ function buildOuter(){const o=G.outerData;if(!o||G.outerSeason===season)return;G
   const m=new THREE.Mesh(g,mat);m.receiveShadow=true;return m};
  // 납작한 면(물·녹지)
  const flat=(list,y,near,mid,mat)=>{const pos=[],col=[],idx=[];list.forEach(f=>{const pts=[];for(let i=0;i<f.length;i+=2)pts.push(new THREE.Vector2(f[i],f[i+1]));if(pts.length<3)return;let tri;try{tri=THREE.ShapeUtils.triangulateShape(pts,[])}catch(e){return}const k=pos.length/3;
-   pts.forEach(q=>{pos.push(q.x,y,-q.y);col.push(...shade(near,mid,dAt(q.x,q.y),tc).toArray())});tri.forEach(t=>idx.push(k+t[0],k+t[2],k+t[1]))});
+   pts.forEach(q=>{pos.push(q.x,y,-q.y);col.push(...shade(near,mid,dAt(q.x,q.y),tc).toArray())});tri.forEach(t=>{const A=pts[t[0]],B=pts[t[1]],C=pts[t[2]],cr=(B.x-A.x)*(C.y-A.y)-(B.y-A.y)*(C.x-A.x);if(cr>0)idx.push(k+t[0],k+t[1],k+t[2]);else idx.push(k+t[0],k+t[2],k+t[1])})});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);const n=new Float32Array(pos.length);for(let i=1;i<n.length;i+=3)n[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(n,3));
   const m=new THREE.Mesh(g,mat);m.receiveShadow=true;return m};
  // 바닥: 칸 그물 + 끝으로 갈수록 투명(하늘로 사라짐)
@@ -1489,7 +1489,7 @@ function buildOuter(){const o=G.outerData;if(!o||G.outerSeason===season)return;G
  // 인근 시 땅 쓰임새(환경부 토지피복지도): 논밭·숲·풀밭·습지를 부천과 같은 계절 색으로, 멀어질수록 회색 바닥에 녹아들게
  {const LO=(lastCity&&lastCity.gr&&lastCity.gr.lo)||[];if(LO.length){const by={};LO.forEach(([k,f])=>(by[k]??=[]).push(f));
   const base={pd:SS.pd,fd:SS.fd,gh:SS.fd,or:SS.or,fo:SS.forest,cf:SS.snow?SS.forest:0x4f7f52,gr:SS.grass,wt:SS.wt};
-  Object.entries(by).forEach(([k,L],n)=>{const c0=lin(base[k]||SS.grass);grp.add(flat(L,-.42+n*.003,c0.clone().lerp(GC,.18),c0.clone().lerp(GC,.55),off(lam(),1.5)))})}}
+  Object.entries(by).forEach(([k,L],n)=>{const c0=lin(base[k]||SS.grass);grp.add(flat(L,-.42+n*.003,c0.clone().lerp(GC,.15),c0.clone().lerp(GC,.45),off(lam(),1.5)))})}}
  if(o.w&&o.w.length)grp.add(flat(o.w,-.2,lin(0x7fb0d3),lin(0xb4cad8),off(lam(),2)));
  if(o.wl&&o.wl.length)grp.add(band(o.wl.map(r=>[r[0],r.slice(1)]),-.15,lin(0x7fb0d3),lin(0xb4cad8),off(lam(),2)));
  if(o.bl&&o.bl.length)grp.add(band(o.bl.map(f=>[7,f]),-.1,lin(0xc3c8cd),lin(0xc9ced3),off(lam(),3)));
@@ -1515,7 +1515,7 @@ Promise.all([getCity(),greensP,ppP,terrP]).then(([c,gr,pp])=>{terrPads();if(c){c
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=81cfad5-1797653533';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=4f9779d-1797653730';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1523,6 +1523,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=81cfad5-1797653533" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
+<script src="music.js?v=4f9779d-1797653730" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
 </body>
 </html>
