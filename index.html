@@ -7,7 +7,7 @@
 <meta name="claude:search" content="부천시 전체를 미니어처 디오라마처럼 세운 3D 지도입니다. 실제 건물 윤곽, 길과 철도, 하천, 공원 숲 위에 공공도서관과 작은도서관이 표시되고, 계절과 시간 막대를 움직이면 햇빛과 그림자, 밤의 창문 불빛과 나무 색이 바뀝니다. 도서관을 누르면 개관·규모·운영 정보와 출처가 뜹니다. 디오라마, 3D 도시 지도, 미니어처 도시.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="ask.js?v=4f9779d-1797653730" async></script>
+<script src="ask.js?v=8c83844-1797654835" async></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#e2eef3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0b1620);--ink:light-dark(#0f1d26,#e8f1f5);--mute:light-dark(#4a5f6a,#9db3be);--card:light-dark(#ffffff,#122431);--line:light-dark(#d5e1e6,#22394a);--pub:#2b6cff;--sm:#ff2e7e;--warn:#ffb000}
@@ -619,9 +619,17 @@ function buildCity0(c){
  // 공원 안 산책길·광장·놀이터(parkpaths.json, Overture/OSM 실제 자리): 나무로만 덮던 공원에 길이 보이게
  if(c.pp){const PA=c.pp.a||[],PP=c.pp.p||[],AC={pl:0xd48a62,pi:0xb98a64,sq:0xe0d6c2,gd:0xa7c96f},OM=m=>{m.material.polygonOffset=true;m.material.polygonOffsetFactor=-7;m.material.polygonOffsetUnits=-30;m.renderOrder=7;m.receiveShadow=true;return m};
   G.ppA=[];['sq','gd','pi','pl'].forEach(k=>{const L=PA.filter(r=>r[0]===k).map(r=>pts(r.slice(1)));if(!L.length)return;const m=OM(flatPoly(L,.86,AC[k]));m.userData.k='pp_'+k;world.add(m);G.ppA.push(m)});
-  const PC=[0xe3d5b6,0xe8e0cf,0xcdbfa6,0xcf9a84,0xc8aa82],edge=new THREE.MeshStandardMaterial({color:0xb8a98c,roughness:1});edge.polygonOffset=true;edge.polygonOffsetFactor=-7;edge.polygonOffsetUnits=-32;
-  G.ppEdge=ribbonMesh(PP.map(r=>[r[1]+.9,r.slice(2)]),.9,edge);G.ppEdge.renderOrder=7;world.add(G.ppEdge);G.ppP=[];
-  [0,1,2,3,4].forEach(k=>{const L=PP.filter(r=>r[0]===k).map(r=>[r[1],r.slice(2)]);if(!L.length)return;const m=new THREE.MeshStandardMaterial({color:PC[k],roughness:.95});m.polygonOffset=true;m.polygonOffsetFactor=-8;m.polygonOffsetUnits=-36;const me=ribbonMesh(L,.92,m);me.renderOrder=8;me.userData.k='pp'+k;me.userData.c0=PC[k];world.add(me);G.ppP.push(me)})}
+  const PC=[0xe3d5b6,0xe8e0cf,0xcdbfa6,0xcf9a84,0xc8aa82,0xc4a57c],edge=new THREE.MeshStandardMaterial({color:0xb8a98c,roughness:1});edge.polygonOffset=true;edge.polygonOffsetFactor=-7;edge.polygonOffsetUnits=-32;
+  G.ppEdge=ribbonMesh(PP.filter(r=>r[0]!==5).map(r=>[r[1]+.9,r.slice(2)]),.9,edge);G.ppEdge.renderOrder=7;world.add(G.ppEdge);G.ppP=[];
+  [0,1,2,3,4,5].forEach(k=>{const L=PP.filter(r=>r[0]===k).map(r=>[r[1],r.slice(2)]);if(!L.length)return;const m=new THREE.MeshStandardMaterial({color:PC[k],roughness:.95});m.polygonOffset=true;m.polygonOffsetFactor=-8;m.polygonOffsetUnits=-36;const me=ribbonMesh(L,.92,m);me.renderOrder=8;me.userData.k='pp'+k;me.userData.c0=PC[k];world.add(me);G.ppP.push(me)});
+  // 작은 다리(연출): 공원 길이 물길·연못을 건너는 곳과 OSM 다리 표시 자리
+  const BRG=c.pp.b||[];if(BRG.length){const wd=new THREE.MeshStandardMaterial({color:0xb08458,roughness:.85}),rl=new THREE.MeshStandardMaterial({color:0x8a6442,roughness:.9});
+   BRG.forEach(([x,y,a,L0,w])=>{const L=Math.max(5,L0),g=new THREE.Group(),W=Math.max(2.6,w+.8),d=new THREE.Mesh(new THREE.BoxGeometry(L,.35,W),wd);d.position.y=.3;d.castShadow=d.receiveShadow=true;g.add(d);
+    [-1,1].forEach(sd=>{const r=new THREE.Mesh(new THREE.BoxGeometry(L,.12,.14),rl);r.position.set(0,1.15,sd*W/2);g.add(r);for(let t=-L/2;t<=L/2+.01;t+=Math.max(1.5,L/Math.ceil(L/2))){const po=new THREE.Mesh(new THREE.BoxGeometry(.14,.9,.14),rl);po.position.set(t,.7,sd*W/2);g.add(po)}});
+    g.position.set(x,1.3,-y);g.rotation.y=a;world.add(g)})}
+  // 길가 벤치(연출): 포장 산책로·광장길 40 m마다 번갈아 한쪽에
+  {const BN=[];PP.forEach(r=>{if(r[0]!==0&&r[0]!==1)return;const f=r.slice(2),off=r[1]/2+1;let acc=15,sd=1;for(let i=0;i+3<f.length;i+=2){const ax=f[i],ay=f[i+1],dx=f[i+2]-ax,dy=f[i+3]-ay,l=Math.hypot(dx,dy);if(l<1)continue;for(let d=acc;d<l;d+=40){const t=d/l,nx=-dy/l,ny=dx/l;BN.push([ax+dx*t+nx*off*sd,ay+dy*t+ny*off*sd,Math.atan2(dy,dx)]);sd=-sd}acc=((acc-l)%40+40)%40}});
+   if(BN.length){const g=new THREE.BoxGeometry(1.9,.5,.65);g.translate(0,.25,0);const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xb27a4c,roughness:.8}),BN.length),o=new THREE.Object3D();BN.forEach(([x,y,a],i)=>{o.position.set(x,.95,-y);o.rotation.set(0,a,0);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;world.add(m);G.ppBench=m}}}
  // 손으로 옮긴 공원 세부(연출): 항공사진을 보고 그린 광장·물길·연못·다리·벤치(원천공원 등)
  if(c.pp&&c.pp.h){const D=new THREE.Group();D.name='ppDecor';const pv=new THREE.MeshStandardMaterial({color:0xcbb998,roughness:1});pv.polygonOffset=true;pv.polygonOffsetFactor=-9;pv.polygonOffsetUnits=-40;
   const sqM=new THREE.MeshStandardMaterial({color:0xe3d7bd,roughness:.95});sqM.polygonOffset=true;sqM.polygonOffsetFactor=-8;sqM.polygonOffsetUnits=-34;
@@ -765,6 +773,9 @@ function buildCity0(c){
   const onPath=(x,y)=>{const L=pg.get(Math.floor(x/CS)+','+Math.floor(y/CS));if(!L)return false;for(const v of L){if(v[0]===2){if(inPoly(x,y,v[1])&&((Math.abs(x*7.13+y*3.71)*1000|0)%10)<8)return true}else if(v[0]===1){if(inPoly(x,y,v[1]))return true}else{const dx=v[3]-v[1],dy=v[4]-v[2],l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-v[1])*dx+(y-v[2])*dy)/l2)),ex=v[1]+dx*t-x,ey=v[2]+dy*t-y;if(ex*ex+ey*ey<v[5]*v[5])return true}}return false};
   (c.pp.h||[]).forEach(h=>{(h.a||[]).concat((h.w||[]).map(f=>['w',...f])).forEach(r=>{const p=pts(r.slice(1)),lw=r[0]==='lw';let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;p.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});for(let gx=Math.floor(x0/CS);gx<=Math.floor(x1/CS);gx++)for(let gy=Math.floor(y0/CS);gy<=Math.floor(y1/CS);gy++)put(gx+','+gy,[lw?2:1,p])});
    (h.ws||[]).forEach(r=>{const f=r.slice(1),m=r[0]/2+2.5;for(let i=0;i+3<f.length;i+=2){const ax=f[i],ay=f[i+1],bx=f[i+2],by=f[i+3];for(let gx=Math.floor((Math.min(ax,bx)-m)/CS);gx<=Math.floor((Math.max(ax,bx)+m)/CS);gx++)for(let gy=Math.floor((Math.min(ay,by)-m)/CS);gy<=Math.floor((Math.max(ay,by)+m)/CS);gy++)put(gx+','+gy,[0,ax,ay,bx,by,m])}})});
+  // 나무길(연출): 공원 포장 산책로 양옆에 9 m 간격 가로수 줄(다른 길·광장 위는 뺌)
+  {let n=0,lim=mobile?4000:16000;const rows=[];(c.pp.p||[]).forEach(r=>{if(r[0]!==0&&r[0]!==1&&r[0]!==3)return;const f=r.slice(2),off=r[1]/2+3;let acc=4;for(let i=0;i+3<f.length;i+=2){const ax=f[i],ay=f[i+1],dx=f[i+2]-ax,dy=f[i+3]-ay,l=Math.hypot(dx,dy);if(l<1)continue;for(let d=acc;d<l;d+=9){const t=d/l,x=ax+dx*t,y=ay+dy*t,nx=-dy/l,ny=dx/l;[1,-1].forEach(sd=>rows.push([x+nx*off*sd,y+ny*off*sd]))}acc=((acc-l)%9+9)%9}});
+   for(const [x,y] of rows){if(n>=lim)break;if(onPath(x,y))continue;tp.push([x,y,1.05+tr()*.3,tr(),0,1,1,undefined,1]);n++}}
   ppOn=onPath;let j=0;for(let i=0;i<tp.length;i++)if(!onPath(tp[i][0],tp[i][1]))tp[j++]=tp[i];tp.length=j}
  // 실제 가로수(산림청 도시숲가로수관리 + OSM): 자리·수종·굵기(흉고직경) 그대로
  const REAL=[],rg=new Map(),rk=(x,y)=>Math.floor(x/14)+','+Math.floor(y/14);
@@ -1339,6 +1350,7 @@ function honest(c){const n=c?c.count:null;$('#honest').innerHTML=[
  '공원 안 산책길·광장·놀이터·운동장 자리: 실제 자료(Overture Maps 2026-11-18.0, 원천 © OpenStreetMap 기여자 ODbL). 길 색과 너비는 종류별 대략값(연출)',
  '원천공원 광장·물길·연못·다리·벤치: 항공사진을 보고 손으로 옮겨 그린 대략 모양(연출)',
  '공원·산 안 광장·흙길·풀밭 모양: 항공사진 색으로 자동으로 뽑은 대략 모양(연출, 사진은 싣지 않음)',
+ '공원 나무길(산책로 양옆 9 m 간격 나무)·벤치·작은 다리: 자리와 수는 연출(다리는 OSM 다리 표시와 길이 물을 건너는 곳)',
  c&&c.gr?`숲 종류·풀밭: 실제 자료(환경부 세분류 토지피복지도 2025, 공공누리 제1유형) — 활엽수림·침엽수림·혼효림 구역에 그 종류 나무를 심음. 나무 한 그루 한 그루 자리는 연출`:'',
  c&&c.gr&&c.gr.l?`논·밭·비닐하우스·과수원·습지·운동장·빈 땅·하천 구역: 실제 자료(같은 토지피복지도). 논둑·이랑 무늬, 하우스 동 수·자리는 연출. 아파트 마당 잔디와 조경수는 연출(6층 넘는 공동주택 둘레 14 m). 겨울 눈은 실제 날씨(눈이 오거나 0.5 cm 넘게 쌓였을 때)에만`:'',
  c&&c.gr?`가로수: 실제 자료 ${num(c.gr.count.trees_kfs)}그루(산림청 도시숲가로수관리 가로수 현황 — 자리·수종·굵기)와 OpenStreetMap 나무 ${num(c.gr.count.trees_osm)}그루. 자료가 없는 길의 가로수는 연출`:'',
@@ -1515,7 +1527,7 @@ Promise.all([getCity(),greensP,ppP,terrP]).then(([c,gr,pp])=>{terrPads();if(c){c
  subEl.textContent=`${c?'도시 모양':'도서관 위치'} · 도서관 ${placed.length}곳 · 기준 ${DATA.libs.asof}`;loadEl.style.opacity=0;setTimeout(()=>loadEl.remove(),600)});
 window.__dio={LBLG,declutter,pb:(a,b)=>pickBuilding(a,b),go,show,explode,L,R,S,C,O,P,ground,G,ppl,pplRig,traffic,H:DATA.heroes,setHour:h=>{live=false;hour=h;$('#hour').value=h;applyTime();setPeople()},setSeason:k=>{season=k;applySeason();applyTime()},ready:()=>!document.getElementById('load'),world,city:()=>lastCity,placed,P,mobile};
 // 미니게임: 단추를 누를 때만 game.js 를 받는다(그 전엔 아무것도 안 받음)
-$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=4f9779d-1797653730';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
+$('#gameBtn').addEventListener('click',()=>{const run=()=>window.DioGame&&window.DioGame.start(window.__dio);if(window.DioGame)return run();if(!lastCity)return;const b=$('#gameBtn');b.disabled=true;const sc=document.createElement('script');sc.src='game.js?v=8c83844-1797654835';sc.onload=()=>{b.disabled=false;run()};sc.onerror=()=>{b.disabled=false;alert('게임을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.')};document.head.appendChild(sc)});
 if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!document.getElementById('load')){clearInterval(w);const it=document.getElementById('intro');if(it)it.remove();$('#gameBtn').click()}},400)}
 }
 </script>
@@ -1523,6 +1535,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=4f9779d-1797653730" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
+<script src="music.js?v=8c83844-1797654835" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400;cursor:pointer;pointer-events:auto" defer></script>
 </body>
 </html>
