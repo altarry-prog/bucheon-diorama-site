@@ -33,26 +33,20 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:1
 .go3d{display:block;text-align:center;margin:6px 0 12px;padding:12px;border-radius:14px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600}
 #tabs{display:flex;gap:4px;background:#dde3e7;border-radius:999px;padding:3px;margin:0 0 8px;width:max-content}
 #tabs button{border:0;background:none;font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;color:var(--sub)}#tabs a{font-size:14px;padding:6px 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600}#tabs button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-body.map #chips,body.map #view,body.map #info,body.map #askM{display:none}
+body.map #chips,body.map #view,body.map #info{display:none}
 #mapwrap{display:none;position:relative;margin:4px 12px 0;border-radius:18px;overflow:hidden;height:calc(100dvh - 120px);min-height:360px;background:#eceff3}
 body.map #mapwrap{display:block}#map{position:absolute;inset:0;background:#eceff3}
 #dir{position:absolute;right:10px;top:10px;z-index:500;display:flex;background:rgba(255,255,255,.92);border-radius:999px;padding:3px}
 #dir button{border:0;background:none;font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;color:var(--sub)}#dir button[aria-pressed=true]{background:var(--ink);color:#fff}
 #mapmsg{position:absolute;inset:0;z-index:400;display:none;place-items:center;text-align:center;color:var(--sub);font-size:15px;padding:24px;background:rgba(236,239,243,.85)}
 .lbl{background:#fff;border-radius:999px;padding:3px 9px;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2);color:var(--ink);transform:translate(-50%,-130%);display:inline-block}
-.lbl.c{background:var(--ink);color:#fff}
-.nbl{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font-size:14px;font-weight:700;letter-spacing:.04em;color:#6a7782;text-shadow:0 0 4px #fff,0 0 8px #fff;pointer-events:none}.leaflet-div-icon{background:none;border:0}
-#askM{margin:2px 12px 8px}
-.lbl .bk{display:block;font-size:11.5px;font-weight:700;color:#0d5a2e}.lbl.bko{outline:3px solid #1f9d55;font-size:13.5px}.lbl.bkc{opacity:.85}.lbl.bkc .bk{color:#5b6b75}
-#bookBar{position:absolute;left:10px;right:10px;bottom:10px;z-index:600;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:18px;background:rgba(15,29,38,.94);color:#fff;font-size:13.5px;box-shadow:0 4px 14px rgba(0,0,0,.3)}#bookBar[hidden]{display:none}#bookBar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bookBar span{opacity:.85;white-space:nowrap;font-size:12.5px}#bookBar button{border:0;border-radius:14px;min-height:34px;min-width:34px;padding:0 10px;background:#fff;color:#0f1d26;font:inherit;font-weight:700}
+.lbl.c{background:var(--ink);color:#fff}.leaflet-div-icon{background:none;border:0}
 </style></head>
 <body>
 <header><h1>부천 도서관 디오라마</h1><div id="tabs" role="group" aria-label="보기"><button type="button" data-t="lib" aria-pressed="true">도서관 장면</button><a id="go3d" href="../?3d" title="부천 전체를 3D로 돌려 보기(휴대폰에서는 무거울 수 있어요)">3D로 보기 ↗</a></div><div id="chips" role="tablist" aria-label="도서관 고르기"></div></header>
-<div id="askM" class="askBtns" data-ask-buttons><button type="button" data-ask="open"><i aria-hidden="true">🕘</i><div>가까운 도서관, 오늘 몇 시까지?<span>정기 휴관·운영시간 기준 · 휴관 공지 연결</span></div></button></div>
 <div id="view" aria-label="미리 그린 장면, 옆으로 밀면 돌아갑니다"><div id="dn" role="group" aria-label="낮과 밤"><button type="button" data-v="day" aria-pressed="true">낮</button><button type="button" data-v="night" aria-pressed="false">밤</button></div><div id="spin">← 옆으로 밀면 돌아가요 →</div><span class="tag" id="tag">미리 그린 장면</span></div>
-<section id="mapwrap" aria-label="부천 전체 미리 그린 지도"><div id="map"></div><div id="dir" role="group" aria-label="바라보는 쪽"><button type="button" data-a="0" aria-pressed="true">북</button><button type="button" data-a="90" aria-pressed="false">동</button><button type="button" data-a="180" aria-pressed="false">남</button><button type="button" data-a="270" aria-pressed="false">서</button></div><div id="mapmsg"></div><div id="bookBar" role="status" hidden></div></section>
+<section id="mapwrap" aria-label="부천 전체 미리 그린 지도"><div id="map"></div><div id="dir" role="group" aria-label="바라보는 쪽"><button type="button" data-a="0" aria-pressed="true">북</button><button type="button" data-a="90" aria-pressed="false">동</button><button type="button" data-a="180" aria-pressed="false">남</button><button type="button" data-a="270" aria-pressed="false">서</button></div><div id="mapmsg"></div></section>
 <main id="info"></main>
-<script src="../ask.js?v=3358223-1797670242" defer></script>
 <script src="./lib/leaflet.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -98,23 +92,11 @@ async function loadDir(a,keep){let m=MM[a];if(!m){try{const r=await fetch(TB[a]+
  if(TL)M.removeLayer(TL);if(ML)M.removeLayer(ML);
  TL=L.tileLayer(TB[a]+'/{z}/{x}_{y}.jpg',{tileSize:m.tilePx,maxNativeZoom:z,minNativeZoom:0,maxZoom:z+1,minZoom:-3,bounds:bd,noWrap:true,keepBuffer:1,updateWhenIdle:true}).addTo(M);
  M.setMaxBounds(bd.pad(.15));M.setMinZoom(Math.floor(M.getBoundsZoom(bd)*4)/4);
- drawMarks();const libs=D?D.libs:[],k=keep||'상동',t=m.libs.find(q=>(libs.find(x=>x.id===q.id)||{}).name?.includes(k))||m.libs[0];
- if(BOOKHIT&&fitBook())return;
+ const libs=D?D.libs:[];ML=L.layerGroup();
+ m.libs.forEach(q=>{const l=libs.find(x=>x.id===q.id);if(!l)return;const c=/상동|수주|별빛마루/.test(l.name);
+  L.marker(un(q.px,q.py),{icon:L.divIcon({html:`<span class="lbl ${c?'c':''}">${esc(l.name.replace('부천시립','').replace('도서관',''))}</span>`,iconSize:[0,0]}),keyboard:true,title:l.name}).on('click',()=>{setTab('lib');pick(l)}).addTo(ML)});
+ ML.addTo(M);const k=keep||'상동',t=m.libs.find(q=>(libs.find(x=>x.id===q.id)||{}).name?.includes(k))||m.libs[0];
  M.setView(t?un(t.px,t.py):bd.getCenter(),z-1,{animate:false})}
-// 지도 이름표: 평소엔 시립도서관만, 책 찾기 결과가 있으면 그 책 있는 도서관(작은도서관 포함)만 '지금 n권'·'대출 중'과 함께
-function drawMarks(){const m=MM[az];if(!M||!m)return;const z=m.zmax,un=(x,y)=>M.unproject([x,y],z);if(ML)M.removeLayer(ML);ML=L.layerGroup();const libs=D?D.libs:[];
- m.libs.forEach(q=>{const r=BOOKHIT&&BOOKHIT[q.id],l=libs.find(x=>x.id===q.id);if(BOOKHIT?!r:!l)return;const nm=(l||q).name.replace('부천시립','').replace('도서관','');
-  const c=!BOOKHIT&&/상동|수주|별빛마루/.test(nm),bk=r?`<span class="bk">${r.ok?`📗 지금 ${r.ok}권`:`📕 대출 중${r.due?' · '+(+r.due.slice(5,7))+'/'+(+r.due.slice(8,10))+' 반납 예정':''}`}</span>`:'';
-  L.marker(un(q.px,q.py),{icon:L.divIcon({html:`<span class="lbl ${c?'c':''} ${r?(r.ok?'bko':'bkc'):''}">${esc(nm)}${bk}</span>`,iconSize:[0,0]}),keyboard:true,title:(l||q).name,zIndexOffset:r&&r.ok?500:0}).on('click',()=>{if(l){setTab('lib');pick(l)}else if(window.AskUI)window.AskUI.open('book')}).addTo(ML)});
- (m.nb||[]).forEach(q=>L.marker(un(q.px,q.py),{icon:L.divIcon({html:`<span class="nbl">${esc(q.name)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ML));ML.addTo(M)}
-function fitBook(){const m=MM[az];if(!M||!m||!BOOKHIT)return false;const ps=m.libs.filter(q=>BOOKHIT[q.id]);if(!ps.length)return false;const un=(x,y)=>M.unproject([x,y],m.zmax);
- M.fitBounds(L.latLngBounds(ps.map(q=>un(q.px,q.py))).pad(.25),{animate:false,maxZoom:m.zmax-1});return true}
-let BOOKHIT=null;
-window.__askBook=(h,title,cnt)=>{BOOKHIT=h&&Object.keys(h).length?h:null;const bar=$('#bookBar');
- if(BOOKHIT){const n=cnt?cnt.ok:Object.values(BOOKHIT).filter(r=>r.ok).length,all=cnt?cnt.all:Object.keys(BOOKHIT).length;bar.innerHTML=`<b>📖 ${esc(title||'')}</b><span>빌릴 수 있는 곳 ${n} · 가진 곳 ${all}</span><button type="button" data-bkl>목록</button><button type="button" data-bkx aria-label="책 표시 끄기">✕</button>`;bar.hidden=false}else bar.hidden=true;
- drawMarks()};
-window.__askBookFit=()=>{if(!BOOKHIT)return;if(!document.body.classList.contains('map'))setTab('map');if(MM[az]&&M){M.invalidateSize();fitBook()}};
-$('#bookBar').addEventListener('click',e=>{if(e.target.closest('[data-bkx]')){window.__askBook(null);setTab('lib')}else if(e.target.closest('[data-bkl]'))window.AskUI&&window.AskUI.open('book')});
 function nearestName(){if(!M||!MM[az])return null;const c=M.project(M.getCenter(),MM[az].zmax);let best=null,bd=1e18;MM[az].libs.forEach(q=>{const d=(q.px-c.x)**2+(q.py-c.y)**2;if(d<bd){bd=d;best=q}});const l=best&&D&&D.libs.find(x=>x.id===best.id);return l?l.name:null}
 $('#dir').addEventListener('click',e=>{const b=e.target.closest('button');if(b)loadDir(+b.dataset.a,nearestName())});
 function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));document.body.classList.toggle('map',t==='map');
@@ -123,8 +105,5 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l.name.replace('도서관',''))}</button>`).join('');
  $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(d.libs.find(l=>l.id===b.dataset.id))});
  pick(d.libs.find(l=>/상동/.test(l.name))||d.libs[0])});
-// 장면이 있는 시립도서관은 장면으로, 작은도서관 등은 미리 그린 지도에서 그 자리로(휴대폰에서 무거운 3D로 보내지 않음)
-window.__askGo=async id=>{const l=D&&D.libs.find(x=>x.id===id);if(l){if(document.body.classList.contains('map'))setTab('lib');pick(l);scrollTo(0,0);return}
- setTab('map');if(!M)await loadDir(az);const m=MM[az],q=m&&m.libs.find(x=>x.id===id);if(!q){location.href='../?3d#lib='+encodeURIComponent(id);return}M.invalidateSize();M.setView(M.unproject([q.px,q.py],m.zmax),m.zmax,{animate:false})};
-</script><script src="../music.js?v=3358223-1797670242" data-base="../" data-host="header h1" data-style="margin-left:8px" defer></script>
+</script><script src="../music.js?v=c520b6e-1797553145" data-base="../" data-host="header h1" data-style="margin-left:8px;height:26px;border:0;background:rgba(15,29,38,.07);color:#1d2b33;vertical-align:middle;font-weight:400" defer></script>
 </body></html>
