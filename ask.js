@@ -14,7 +14,8 @@
   const BASE = (document.currentScript && document.currentScript.src || location.href).replace(/[^/]*$/, '');
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DAY = '일월화수목금토';
-  const STEPS = ['open', 'book'];
+  const STEPS = ['open', 'book', 'near'];
+  let geoSeq = 0, geoNote = '', querySeq = 0, draft = '';
   let BK = { q: '', busy: false, err: '', groups: null, sel: 0, at: 0, total: 0 };
   let D = null, loading = null, here = null, hereName = '', sheet = null, lastFocus = null, view = 'open';
 
@@ -26,6 +27,18 @@
 .askBtns i{font-style:normal;font-size:22px;width:28px;text-align:center;flex:none}
 .askBtns.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.askBtns.tiles button{flex-direction:column;justify-content:center;gap:2px;min-height:70px;padding:8px 4px;font-size:14px;line-height:1.25;text-align:center;border-radius:14px;word-break:keep-all}.askBtns.tiles button span{display:none}
 .askBtns.mini{display:flex;gap:6px;margin:0;flex-wrap:wrap}.askBtns.mini button{width:auto;min-height:40px;padding:0 11px;font-size:13.5px;border-radius:20px;gap:6px}.askBtns.mini button span{display:none}.askBtns.mini i{font-size:16px;width:auto}
+#askSheet .ak-near{padding:12px 14px;margin:8px 0 12px;background:#ebf7f2;border:1px solid #a5d4c5;border-radius:16px;overflow-wrap:anywhere}
+#askSheet .ak-near strong{display:block;color:#115b4b;font-size:1.1em}
+#askSheet .ak-near .ak-go{position:static;display:block;margin-top:8px}
+#askSheet .ak-near small{color:#215749;font-weight:700}
+.askBtns.mini button[data-ask=near]{min-width:42px;justify-content:center}
+@media(max-width:600px){
+ .askBtns:not(.mini){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .askBtns:not(.mini) button{flex-direction:column;justify-content:center;gap:2px;padding:6px 1px;font-size:14px;text-align:center;word-break:keep-all}
+ .askBtns:not(.mini) button span,.askBtns.mini button[data-ask=near] div{display:none}
+ #askDock.askBtns.mini button{padding:0 5px!important;gap:3px;white-space:nowrap}
+}
+@media(max-width:359px){#askDock button:not([data-ask=near]) i{display:none}}
 #askSheet{position:fixed;z-index:40;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;color:#0f1d26;box-shadow:-8px 0 30px rgba(0,0,0,.22);display:flex;flex-direction:column;font:16px/1.5 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;transform:translateX(105%);transition:transform .25s ease;visibility:hidden}
 #askSheet.on{transform:none;visibility:visible}
 #askSheet.big{font-size:20px}#askSheet.big .ak-sm{font-size:17px}
@@ -59,7 +72,7 @@
 #askSheet form{display:flex;gap:6px}#askSheet form input{flex:1}#askSheet form button{border:0;background:#0f1d26;color:#fff;border-radius:12px;min-height:44px;padding:0 16px;font:inherit;font-weight:700;cursor:pointer}
 #askSheet .ak-h3{font-size:.95em;margin:16px 0 6px}
 #askSheet .ak-day{font-size:.85em;font-weight:700;color:#2b4a5c;margin:12px 0 4px}
-#askSheet .ak-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#askSheet .ak-chips button{border:1px solid #cdd9df;background:#fff;color:#0f1d26;border-radius:12px;min-height:40px;padding:4px 10px;font:inherit;font-size:.85em;text-align:left;cursor:pointer;max-width:100%}#askSheet .ak-chips button[aria-pressed=true]{background:#0f1d26;color:#fff;border-color:#0f1d26}
+#askSheet .ak-chips{max-height:22vh;overflow:auto;display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#askSheet .ak-chips button{border:1px solid #cdd9df;background:#fff;color:#0f1d26;border-radius:12px;min-height:40px;padding:4px 10px;font:inherit;font-size:.85em;text-align:left;cursor:pointer;max-width:100%}#askSheet .ak-chips button[aria-pressed=true]{background:#0f1d26;color:#fff;border-color:#0f1d26}
 #askSheet .ak-bk{display:flex;gap:10px;align-items:flex-start;margin:10px 0}#askSheet .ak-bk img{width:54px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25);flex:none}
 #askSheet .ak-map{width:100%;margin:6px 0 10px;border:0;background:#0f1d26;color:#fff;border-radius:12px;min-height:46px;font:inherit;font-weight:700;cursor:pointer}
 #askSheet :focus-visible{outline:3px solid #ff2e7e;outline-offset:2px}
@@ -130,7 +143,7 @@
     sheet = document.createElement('section');
     sheet.id = 'askSheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'akT');
     sheet.innerHTML = `<div class="ak-hd"><h2 id="akT">무엇을 찾으세요?</h2><button type="button" class="ak-big" aria-pressed="false" title="글씨 크게">가+</button><button type="button" class="ak-x" aria-label="닫기">✕</button></div>
-<div class="ak-tabs" role="tablist"${STEPS.length < 2 ? ' hidden' : ''}>${STEPS.map(v => `<button type="button" role="tab" data-v="${v}">${{ open: '오늘 운영시간', prog: '이번 주 프로그램', book: '책 찾기' }[v]}</button>`).join('')}</div>
+<div class="ak-tabs" role="tablist"${STEPS.length < 2 ? ' hidden' : ''}>${STEPS.map(v => `<button type="button" role="tab" data-v="${v}">${{ open: '오늘 운영시간', prog: '이번 주 프로그램', book: '책 찾기', near: '📍 내 주변' }[v]}</button>`).join('')}</div>
 <div class="ak-bd" id="akBody" role="tabpanel" tabindex="-1"></div>`;
     document.body.appendChild(sheet);
     sheet.querySelector('.ak-x').onclick = close;
@@ -138,7 +151,7 @@
     const setBig = on => { sheet.classList.toggle('big', on); big.setAttribute('aria-pressed', on); try { localStorage.setItem('askBig', on ? '1' : ''); } catch (e) { } };
     try { setBig(!!localStorage.getItem('askBig')); } catch (e) { }
     big.onclick = () => setBig(!sheet.classList.contains('big'));
-    sheet.querySelector('.ak-tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
+    sheet.querySelector('.ak-tabs').onclick = e => { const b = e.target.closest('button'); if (b) { show(b.dataset.v); if (b.dataset.v === 'near') locate(); } };
     sheet.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       if (e.key === 'Tab') { const f = [...sheet.querySelectorAll('button,select,input,a[href],[tabindex="0"]')].filter(x => x.offsetParent !== null); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
@@ -147,7 +160,7 @@
       const g = e.target.closest('[data-lib]'); if (g) { close(); const f = window.AskUI.onLib || window.__askGo; if (f) f(g.dataset.lib); else window.__askPending = g.dataset.lib; return; }
       const w = e.target.closest('[data-where]'); if (w) locate();
     });
-    sheet.addEventListener('change', e => { if (e.target.id === 'akDong') { const d = D.dongs.find(x => x.n === e.target.value); if (d) { here = { lat: d.lat, lng: d.lng }; hereName = d.n; render(); } } });
+    sheet.addEventListener('change', e => { if (e.target.id === 'akDong') { const d = D.dongs.find(x => x.n === e.target.value); if (d) { ++geoSeq; geoNote = ''; here = { lat: d.lat, lng: d.lng }; hereName = d.n; render(); } } });
     // 화면 위 3D 조작이 이 창 안의 끌기·휠을 먹지 않게
     ['pointerdown', 'wheel', 'touchstart', 'touchmove'].forEach(k => sheet.addEventListener(k, e => e.stopPropagation(), { passive: true }));
     return sheet;
@@ -173,36 +186,63 @@
     if (!matchMedia('(pointer:coarse)').matches && lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
   }
   function show(v) {
-    view = v;
+    view = v; sheet.querySelector('#akBody').scrollTop = 0;
     sheet.querySelectorAll('.ak-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
-    sheet.querySelector('#akT').textContent = { open: '가까운 도서관, 오늘 몇 시까지?', prog: '이번 주 우리 동네 프로그램', book: '이 책 어디 있어?' }[v];
+    sheet.querySelector('#akT').textContent = { open: '가까운 도서관, 오늘 몇 시까지?', prog: '이번 주 우리 동네 프로그램', book: '이 책 어디 있어?', near: '내 주변 도서관' }[v];
     const bd = sheet.querySelector('#akBody');
     if (!D) { bd.innerHTML = '<p>도서관 자료를 받는 중…</p>'; load().then(render).catch(() => { bd.innerHTML = '<p>자료를 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>'; }); return; }
     render();
   }
   function whereBar() {
     const opts = D.dongs.map(d => `<option${d.n === hereName ? ' selected' : ''}>${esc(d.n)}</option>`).join('');
-    return `<div class="ak-where"><button type="button" data-where>📍 내 위치로</button><select id="akDong" aria-label="동 고르기"><option value="">동 고르기</option>${opts}</select>
-<span class="ak-here">${here ? `<b>${esc(hereName)}</b>에서 가까운 순` : '내 위치(저장하지 않음)나 동을 고르면 가까운 순으로 보여 드려요.'}</span></div>`;
+    return `<div class="ak-where"><button type="button" data-where>📍 내 위치로 찾기</button><select id="akDong" aria-label="동 고르기"><option value="">동 고르기</option>${opts}</select>
+<span class="ak-here" role="status">${geoNote ? esc(geoNote) : here ? `<b>${esc(hereName)}</b> 기준 · 직선거리순` : '위치를 저장하지 않아요. 동을 선택해도 됩니다.'}</span></div>`;
   }
+  const located = l => l && Number.isFinite(l.lat) && Number.isFinite(l.lng);
   function locate() {
-    const hb = sheet.querySelector('.ak-here');
-    if (!navigator.geolocation) { if (hb) hb.textContent = '이 기기에서는 위치를 쓸 수 없어요. 동을 골라 주세요.'; return; }
-    if (hb) hb.textContent = '위치를 찾는 중…';
+    const seq = ++geoSeq;
+    here = null; hereName = '';
+    const refresh = () => { if (D && sheet) render(); };
+    const fail = () => {
+      if (seq !== geoSeq) return;
+      geoNote = '위치를 확인할 수 없어요. 동을 골라 주세요.'; refresh();
+    };
+    geoNote = '현재 위치를 확인하고 있어요…'; refresh();
+    if (!navigator.geolocation) return fail();
     navigator.geolocation.getCurrentPosition(p => {
-      here = { lat: p.coords.latitude, lng: p.coords.longitude }; hereName = '내 위치';
-      const near = D.dongs.reduce((a, d) => km(here, d) < km(here, a) ? d : a, D.dongs[0]);
-      if (km(here, near) > 8) hereName = '내 위치(부천 밖)';
-      render();
-    }, () => { if (hb) hb.textContent = '위치를 받지 못했어요(허락하지 않았거나 신호 없음). 동을 골라 주세요.'; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+      if (seq !== geoSeq) return;
+      here = { lat: p.coords.latitude, lng: p.coords.longitude };
+      hereName = '내 위치'; geoNote = ''; refresh();
+    }, fail, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
-  const sorted = list => here ? list.map(l => [l, km(here, l)]).sort((a, b) => a[1] - b[1]) : list.map(l => [l, null]);
+  const sorted = list => here ? list.map(l => [l, located(l) ? km(here, l) : null]).sort((a,b) => (a[1] ?? Infinity) - (b[1] ?? Infinity)) : list.map(l => [l, null]);
+  function nearest(l, d, r, label) {
+    const n = nowInfo(l);
+    return `<section class="ak-near" aria-live="polite"><small>${label}</small>
+      <strong>${esc(nm(l))} · ${kmTxt(d)}</strong>
+      ${r ? `<b>대출 가능 ${r.ok}권</b> ${esc([...r.shelf].join(' · '))}` : ''}
+      <span class="ak-sm">${n.st === 'c' ? '지금 닫힘 · ' : ''}${esc(n.txt)}${n.rough ? ' (참고용)' : ''}</span>
+      <span class="ak-sm">${esc(l.address || '')}</span>${noticeLinks(l)}
+      <button type="button" class="ak-go" data-lib="${esc(l.id)}">지도에서 보기</button></section>`;
+  }
+  function rNear() {
+    let h = whereBar();
+    if (!here) return h + '<p>부천 도서관 중 가장 가까운 곳과 운영시간을 확인하세요.</p>';
+    const list = sorted(D.libs.filter(located));
+    if (!list.length) return h + '<p>위치를 확인할 수 있는 도서관이 없어요.</p>';
+    const [l,d] = list[0];
+    h += nearest(l,d,null,'가장 가까운 도서관');
+    const open = list.find(([a]) => nowInfo(a).st === 'o');
+    if (open && open[0] !== l) h += nearest(...open,null,'운영시간 기준 · 문 연 곳 중 가장 가까운 곳');
+    return h + '<h3 class="ak-h3">가까운 도서관 더 보기</h3><ul class="ak-list">' +
+      list.slice(1).filter(([a]) => a !== open?.[0]).slice(0,5).map(([a,k]) => libItem(a,k)).join('') + '</ul>' + foot();
+  }
   const foot = () => `<p class="ak-foot"><a href="${BASE}list/">지도 없이 목록으로만 보기</a></p><p class="ak-foot">운영시간은 누리집 ${esc(D.asof.hours || '')} 기준이고, 정기 휴관(매주 쉬는 날)과 법정 공휴일만 계산했어요. 임시 휴관은 사람이 공지 원문을 확인한 것만 표시해요(${esc(D.asof.closures || '')} 확인). 공지는 제목만 이어 드리니 날짜는 원문에서 확인해 주세요. 가기 전에 <a href="https://www.bcl.go.kr" target="_blank" rel="noopener">부천시립도서관 누리집</a>에서 한 번 더 확인해 주세요. 틀린 곳이 보이면 누리집 문의로 알려 주세요.<br>내 위치는 이 화면에서 거리 계산에만 쓰고 어디에도 보내거나 저장하지 않아요.</p>`;
 
   function render() {
     const bd = sheet.querySelector('#akBody');
-    if (view === 'open') bd.innerHTML = rOpen(); else if (view === 'prog') bd.innerHTML = rProg(); else bd.innerHTML = rBook();
-    const f = bd.querySelector('form'); if (f) f.onsubmit = e => { e.preventDefault(); const q = f.q.value.trim(); if (!q) { f.q.focus(); return; } bookSearch(q); };
+    if (view === 'near') bd.innerHTML = rNear(); else if (view === 'open') bd.innerHTML = rOpen(); else if (view === 'prog') bd.innerHTML = rProg(); else bd.innerHTML = rBook();
+    const f = bd.querySelector('form'); if (f) f.q.oninput = () => { draft = f.q.value; }; if (f) f.onsubmit = e => { e.preventDefault(); const q = f.q.value.trim(); if (!q) { f.q.focus(); return; } bookSearch(q); };
     bd.querySelectorAll('[data-bkg]').forEach(b => b.onclick = () => { BK.sel = +b.dataset.bkg; markMap(); render(); });
     const all = bd.querySelector('[data-bkmap]'); if (all) all.onclick = () => { close(); const f = window.__askBookFit; if (f) f(); };
   }
@@ -269,8 +309,10 @@ ${noticeLinks(l)}
   function libOf(name) {
     if (/^스마트도서관/.test(name)) return null;   // 역 안 무인 대출기: 지도 자리 없음
     const want = nk(name), a = BK_ALIAS[want] || want;
-    return D.libs.find(l => nk(l.name) === a) || D.libs.find(l => nk(l.name).replace(/작은$/, '') === a.replace(/작은$/, ''))
-      || (a.length >= 3 ? D.libs.find(l => nk(l.name).includes(a.replace(/작은$/, '')) || a.includes(nk(l.name).replace(/작은$/, ''))) : null);
+    const exact = D.libs.find(l => nk(l.name) === a);
+    if (exact) return exact;
+    const matches = D.libs.filter(l => nk(l.name).replace(/작은$/, '') === a.replace(/작은$/, ''));
+    return matches.length === 1 ? matches[0] : null;
   }
   let LIBNAMES = null;   // 관리 코드 → 정식 이름(통합 검색이 알려 줌, 한 번만)
   async function libNames() {
@@ -280,23 +322,30 @@ ${noticeLinks(l)}
     return LIBNAMES;
   }
   const clean = t => String(t || '').replace(/<[^>]+>/g, '').trim();
-  // 큰글자책·권 번호·부제는 떼고 같은 책으로 묶는다(이용자는 '그 책'을 찾음, 판·권은 목록 글자로 남김)
-  const baseTitle = t => clean(t).replace(/^\s*[(\[][^)\]]*[)\]]\s*/, '').split(/\s*[:=/]\s*/)[0].replace(/[.,]\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim();
+  // 다른 권이나 판본의 재고를 잘못 추천하지 않도록 권 번호와 서지 식별자를 보존한다.
+  const baseTitle = t => clean(t).replace(/\s+/g, ' ').trim();
   const baseAuthor = a => clean(a).replace(/[\[\]()]/g, ' ').split(/[,;]/)[0].replace(/\s+(지음|글|저|공저|지은이|옮김|그림|엮음|원작|제작|외)(\s.*)?$/, '').replace(/\s+/g, ' ').trim();
   const dueTxt = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
   async function bookSearch(q) {
+    const seq = ++querySeq; draft = q;
     BK = { q, busy: true, err: '', groups: null, sel: 0, at: 0, total: 0 }; render();
     try {
       const [res, names] = await Promise.all([
         fetch('https://alpasq.bcl.go.kr/api/search', { method: 'POST', body: new URLSearchParams({ searchKeyword: q, display: '200' }) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
         libNames()]);
+      if (seq !== querySeq) return;
       if (!res || !res.contents || res.result?.code !== 'Y') throw new Error(res?.result?.message || '응답 모양이 다름');
       const list = (res.contents.bookList || []).filter(b => !/^E[BE]$/.test(b.pubFormCode || ''));
-      // 같은 책(제목 앞부분+지은이)끼리 묶는다. 판·권이 달라도 이용자는 '그 책'을 찾으므로 한 묶음.
+      // 제목과 지은이뿐 아니라 ISBN·권차도 있으면 구분한다.
       const G = new Map();
       list.forEach(b => {
-        const key = baseTitle(b.originalTitle || b.title).replace(/\s/g, '') + '|' + baseAuthor(b.originalAuthor || b.author).replace(/\s/g, '');
-        if (!G.has(key)) G.set(key, { title: baseTitle(b.originalTitle || b.title), author: baseAuthor(b.originalAuthor || b.author), publisher: clean(b.originalPublisher || b.publisher), cover: b.coverYn === 'Y' ? b.coverUrl : '', items: [] });
+        const work = baseTitle(b.originalTitle || b.title).replace(/\s/g, '') + '|' + baseAuthor(b.originalAuthor || b.author).replace(/\s/g, '');
+        const ident = clean(b.isbn || b.isbn13).replace(/[- ]/g, '');
+        const volume = clean(b.volTitle || b.vol || b.volume);
+        const key = [work,ident,volume,clean(b.originalPublisher || b.publisher)].join('|');
+        const label = baseTitle(b.originalTitle || b.title);
+        const title = volume && !label.endsWith(volume) ? label + ' · ' + volume : label;
+        if (!G.has(key)) G.set(key, { title, ident, author: baseAuthor(b.originalAuthor || b.author), publisher: clean(b.originalPublisher || b.publisher), cover: b.coverYn === 'Y' ? b.coverUrl : '', items: [] });
         G.get(key).items.push(b);
       });
       const groups = [...G.values()].sort((a, b) => b.items.length - a.items.length);
@@ -313,7 +362,7 @@ ${noticeLinks(l)}
         g.libs = [...byLib.values()];
       });
       BK = { q, busy: false, err: '', groups, sel: 0, at: Date.now(), total: res.contents.totalCount || list.length };
-    } catch (e) { BK = { q, busy: false, err: String(e && e.message || e), groups: null, sel: 0, at: 0, total: 0 }; }
+    } catch (e) { if (seq !== querySeq) return; BK = { q, busy: false, err: String(e && e.message || e), groups: null, sel: 0, at: 0, total: 0 }; }
     markMap(); if (sheet && view === 'book') render();
   }
   // 지도 이름표에 표시: {도서관 id: {ok, out, due}}
@@ -324,30 +373,41 @@ ${noticeLinks(l)}
   }
   function rBook() {
     const t = kst();
-    let h = `<form role="search"><input name="q" type="search" value="${esc(BK.q)}" placeholder="책 제목이나 지은이" aria-label="책 제목이나 지은이" enterkeyhint="search" autocomplete="off"><button type="submit">찾기</button></form>`;
+    let h = `<form role="search"><input name="q" type="search" value="${esc(draft)}" placeholder="책 제목이나 지은이" aria-label="책 제목이나 지은이" enterkeyhint="search" autocomplete="off"><button type="submit">찾기</button></form>`;
     const offLink = BK.q ? `<a href="${esc(D.book + encodeURIComponent(BK.q))}" target="_blank" rel="noopener">누리집 검색에서 보기 ↗</a>` : '';
+    if (!BK.groups?.length) h += whereBar();
     if (BK.busy) h += '<p>도서관마다 찾아보는 중…</p>';
     else if (BK.err) h += `<p class="ak-warn">지금은 바로 확인하지 못했어요. ${offLink || ''}</p>`;
     else if (BK.groups && !BK.groups.length) h += `<p>부천시립도서관 통합 검색에 「${esc(BK.q)}」 책이 없어요. 제목을 줄이거나 지은이로 찾아보세요.</p>`;
     else if (BK.groups) {
       const gs = BK.groups, g = gs[BK.sel], at = new Date(BK.at + 9 * 3600e3);
-      if (gs.length > 1) h += `<p class="ak-sm" style="margin:10px 0 0">어느 책인가요? (${gs.length}종${BK.total > 200 ? ', 앞 200권 안에서' : ''})</p><div class="ak-chips">${gs.slice(0, 8).map((x, i) => `<button type="button" data-bkg="${i}" aria-pressed="${i === BK.sel}">${esc(x.title)}<span class="ak-sm" style="display:inline;color:inherit;opacity:.75"> · ${esc(x.author.slice(0, 14))} · ${x.items.length}권</span></button>`).join('')}</div>`;
+      if (gs.length > 1) h += `<p class="ak-sm" style="margin:10px 0 0">어느 책인가요? (${gs.length}종${BK.total > 200 ? ', 앞 200권 안에서' : ''})</p><div class="ak-chips">${gs.map((x, i) => `<button type="button" data-bkg="${i}" aria-pressed="${i === BK.sel}">${esc(x.title)}<span class="ak-sm" style="display:inline;color:inherit;opacity:.75"> · ${esc(x.author.slice(0, 14))} · ${esc(x.publisher)} ${esc(x.ident)} · ${x.items.length}권</span></button>`).join('')}</div>`;
       const ok = g.libs.filter(r => r.ok), out = g.libs.filter(r => !r.ok);
-      const dist = r => here && r.lib ? km(here, r.lib) : null;
-      const srt = a => a.map(r => [r, dist(r)]).sort((x, y) => (x[1] ?? 99) - (y[1] ?? 99) || (y[0].group === '시립도서관') - (x[0].group === '시립도서관'));
+      const dist = r => here && located(r.lib) ? km(here, r.lib) : null;
+      const srt = a => a.map(r => [r, dist(r)]).sort((x, y) => (x[1] ?? Infinity) - (y[1] ?? Infinity) || (y[0].group === '시립도서관') - (x[0].group === '시립도서관'));
       const item = ([r, d]) => `<li class="ak-it"><b>${esc(r.lib ? nm(r.lib) : r.name)}</b> ${d != null ? `<span class="ak-sm" style="display:inline">${kmTxt(d)}</span>` : ''}
-<span class="ak-sm">${r.ok ? `<span class="ak-st o">● 지금 빌릴 수 있음</span>${r.ok}권${r.shelf.size ? ' · ' + esc([...r.shelf].join(', ')) : ''}` : r.out ? `<span class="ak-st c">대출 중</span>${r.due ? `가장 빠른 반납 예정 ${esc(dueTxt(r.due))}` : ''}` : `<span class="ak-st w">지금 못 빌림</span>${esc([...r.why].join(', '))}`}${r.ok && r.out ? ` · 대출 중 ${r.out}권` : ''}</span>
+<span class="ak-sm">${r.ok ? `<span class="ak-st o">● 대출 가능</span>${r.ok}권${r.shelf.size ? ' · ' + esc([...r.shelf].join(', ')) : ''}` : r.out ? `<span class="ak-st c">대출 중</span>${r.due ? `가장 빠른 반납 예정 ${esc(dueTxt(r.due))}` : ''}` : `<span class="ak-st w">지금 못 빌림</span>${esc([...r.why].join(', '))}`}${r.ok && r.out ? ` · 대출 중 ${r.out}권` : ''}</span>
 ${r.lib ? `<button type="button" class="ak-go" data-lib="${esc(r.lib.id)}">지도에서 보기</button>` : `<span class="ak-sm">${esc(r.group || '')} · 지도에 자리 없음</span>`}</li>`;
       h += `<div class="ak-bk">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<div><b>${esc(g.title)}</b><span class="ak-sm">${esc(g.author)} · ${esc(g.publisher)}</span>
 <span class="ak-sm">${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')} 지금 기준 · 빌릴 수 있는 곳 <b>${ok.length}</b> / 가진 곳 ${g.libs.length}</span></div></div>`;
       h += whereBar();
+      if (here && ok.length) {
+        const ranked = srt(ok).filter(([,d]) => d != null);
+        if (ranked.length) {
+          const [r,d] = ranked[0];
+          h += nearest(r.lib,d,r,'검색 결과 중 가장 가까운 대출 가능 도서관');
+          const open = ranked.find(([a]) => nowInfo(a.lib).st === 'o');
+          if (open && open[0] !== r) h += nearest(open[0].lib,open[1],open[0],'문 연 곳 중 가장 가까운 대출 가능 도서관');
+        }
+        if (ranked.length < ok.length) h += '<p class="ak-sm">위치가 없는 곳은 거리 비교에서 제외했어요.</p>';
+      }
       if (window.__askBookFit && g.libs.some(r => r.lib)) h += `<button type="button" class="ak-map" data-bkmap>📍 지도에서 이 책 있는 도서관 보기</button>`;
-      h += ok.length ? `<ul class="ak-list">${srt(ok).map(item).join('')}</ul>` : '<p>지금은 모두 대출 중이에요.</p>';
+      h += ok.length ? `<ul class="ak-list">${srt(ok).map(item).join('')}</ul>` : '<p>검색 결과에 대출 가능한 책이 없어요.</p>';
       if (out.length) h += `<details${ok.length ? '' : ' open'}><summary>대출 중이거나 못 빌리는 곳 ${out.length}곳</summary><ul class="ak-list">${srt(out).map(item).join('')}</ul></details>`;
       h += `<p class="ak-sm" style="margin-top:10px">${offLink}</p>`;
     } else h += `<p class="ak-sm" style="margin-top:8px">제목이나 지은이를 넣으면 부천시립도서관(시립·작은·스마트도서관)에 지금 있는지, 빌릴 수 있는지 도서관마다 보여 드리고 지도에도 표시해요.</p>`;
     h += `<h3 class="ak-h3">빌리는 방법은 골라서</h3>
-<ul class="ak-list"><li class="ak-it"><b>직접 가서 빌리기</b><span class="ak-sm">"지금 빌릴 수 있음"은 검색한 순간 기준이에요. 가는 사이 다른 분이 빌릴 수 있어요.</span></li>
+<ul class="ak-list"><li class="ak-it"><b>직접 가서 빌리기</b><span class="ak-sm">"대출 가능"은 검색한 순간 기준이에요. 가는 사이 다른 분이 빌릴 수 있어요.</span></li>
 <li class="ak-it"><b>상호대차</b><span class="ak-sm">다른 시립도서관 책을 내가 고른 도서관에서 받을 수 있어요. 누리집에 로그인해 신청합니다. 한 사람 5권까지이고, 받을 도서관에 같은 책이 있으면 신청할 수 없어요.</span></li>
 <li class="ak-it"><b>모두 대출 중이면</b><span class="ak-sm">누리집에서 예약해 두면 반납될 때 알려 줘요.</span></li>
 <li class="ak-it"><b>부천에 없는 책이면</b><span class="ak-sm">희망도서 신청이나 책바다(다른 지역 도서관에서 빌리기)를 안내데스크에 물어보세요.</span></li></ul>
@@ -356,15 +416,15 @@ ${r.lib ? `<button type="button" class="ak-go" data-lib="${esc(r.lib.id)}">지�
   }
 
   // ---------- 단추 ----------
-  const BTN = [['open', '🕘', '가까운 도서관, 오늘 몇 시까지?', '정기 휴관·운영시간 기준 · 휴관 공지 연결'], ['prog', '📅', '이번 주 우리 동네 프로그램', '강좌·행사, 가까운 도서관 순'], ['book', '📖', '이 책 어디 있어?', '지금 빌릴 수 있는 도서관을 지도에']].filter(b => STEPS.includes(b[0]));
+  const BTN = [['open', '🕘', '가까운 도서관, 오늘 몇 시까지?', '정기 휴관·운영시간 기준 · 휴관 공지 연결'], ['prog', '📅', '이번 주 우리 동네 프로그램', '강좌·행사, 가까운 도서관 순'], ['book', '📖', '이 책 어디 있어?', '대출 가능한 도서관을 거리순으로'], ['near', '📍', '내 주변', '현재 위치에서 가까운 도서관 찾기']].filter(b => STEPS.includes(b[0]));
   function fill(el) {
-    const mini = el.classList.contains('mini'), tiles = el.classList.contains('tiles');
+    const mini = el.classList.contains('mini') || matchMedia('(max-width:600px)').matches, tiles = el.classList.contains('tiles');
     el.classList.add('askBtns'); el.setAttribute('role', 'group'); el.setAttribute('aria-label', '자주 찾는 것');
-    el.innerHTML = BTN.map(([k, i, t, s]) => `<button type="button" data-ask="${k}"><i aria-hidden="true">${i}</i><div>${mini ? { open: '오늘 운영시간', prog: '이번 주 프로그램', book: '책 찾기' }[k] : tiles ? { open: '가까운 도서관 오늘 몇 시까지?', prog: '이번 주 프로그램', book: '이 책 어디 있어?' }[k] : t}<span>${s}</span></div></button>`).join('');
+    el.innerHTML = BTN.map(([k, i, t, s]) => `<button type="button" data-ask="${k}"${k === 'near' ? ' aria-label="내 주변 도서관 찾기" title="내 주변 도서관 찾기"' : ''}><i aria-hidden="true">${i}</i><div>${mini ? { open: '오늘 운영시간', prog: '이번 주 프로그램', book: '책 찾기', near: '내 주변' }[k] : tiles ? { open: '가까운 도서관 오늘 몇 시까지?', prog: '이번 주 프로그램', book: '이 책 어디 있어?', near: '내 주변' }[k] : t}<span>${s}</span></div></button>`).join('');
     ['pointerdown', 'touchstart', 'wheel'].forEach(k => el.addEventListener(k, e => e.stopPropagation(), { passive: true }));
   }
   // 첫 화면 단추는 HTML 에 이미 있으므로, 문서 전체에서 누름을 받아 화면이 다 뜨기 전에도 바로 답한다
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ask]'); if (b) { e.preventDefault(); e.stopPropagation(); open(STEPS.includes(b.dataset.ask) ? b.dataset.ask : STEPS[0]); } }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ask]'); if (b) { e.preventDefault(); e.stopPropagation(); open(STEPS.includes(b.dataset.ask) ? b.dataset.ask : STEPS[0]); if (b.dataset.ask === 'near') locate(); } }, true);
   function init() {
     document.querySelectorAll('[data-ask-buttons]').forEach(fill);
     // 첫 화면이 뜬 뒤 쉬는 틈에 자료를 미리 받는다(작음)
