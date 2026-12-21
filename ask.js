@@ -197,7 +197,7 @@
     }, () => { if (hb) hb.textContent = '위치를 받지 못했어요(허락하지 않았거나 신호 없음). 동을 골라 주세요.'; }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
   const sorted = list => here ? list.map(l => [l, km(here, l)]).sort((a, b) => a[1] - b[1]) : list.map(l => [l, null]);
-  const foot = () => `<p class="ak-foot">운영시간은 누리집 ${esc(D.asof.hours || '')} 기준이고, 정기 휴관(매주 쉬는 날)과 법정 공휴일만 계산했어요. 임시 휴관은 사람이 공지 원문을 확인한 것만 표시해요(${esc(D.asof.closures || '')} 확인). 공지는 제목만 이어 드리니 날짜는 원문에서 확인해 주세요. 가기 전에 <a href="https://www.bcl.go.kr" target="_blank" rel="noopener">부천시립도서관 누리집</a>에서 한 번 더 확인해 주세요. 틀린 곳이 보이면 누리집 문의로 알려 주세요.<br>내 위치는 이 화면에서 거리 계산에만 쓰고 어디에도 보내거나 저장하지 않아요.</p>`;
+  const foot = () => `<p class="ak-foot"><a href="${BASE}list/">지도 없이 목록으로만 보기</a></p><p class="ak-foot">운영시간은 누리집 ${esc(D.asof.hours || '')} 기준이고, 정기 휴관(매주 쉬는 날)과 법정 공휴일만 계산했어요. 임시 휴관은 사람이 공지 원문을 확인한 것만 표시해요(${esc(D.asof.closures || '')} 확인). 공지는 제목만 이어 드리니 날짜는 원문에서 확인해 주세요. 가기 전에 <a href="https://www.bcl.go.kr" target="_blank" rel="noopener">부천시립도서관 누리집</a>에서 한 번 더 확인해 주세요. 틀린 곳이 보이면 누리집 문의로 알려 주세요.<br>내 위치는 이 화면에서 거리 계산에만 쓰고 어디에도 보내거나 저장하지 않아요.</p>`;
 
   function render() {
     const bd = sheet.querySelector('#akBody');

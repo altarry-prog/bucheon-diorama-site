@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가까운 도서관, 오늘 몇 시까지? · 부천 도서관 디오라마</title>
+<meta name="description" content="부천 시립·작은도서관의 오늘 운영시간과 정기 휴관, 누리집 휴관 공지 연결을 한 화면에 모은 목록입니다.">
+<meta name="theme-color" content="#0f1d26">
+<style>
+:root{--ink:#0f1d26;--sub:#43535e;--line:#cfd9df;--bg:#f5f7f8;--open:#11683b;--shut:#9b2c2c;--acc:#0b5cad}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+a{color:var(--acc)}
+:focus-visible{outline:3px solid #ff2e7e;outline-offset:2px}
+header{background:var(--ink);color:#fff;padding:18px 16px 16px}
+header h1{font-size:1.35rem;margin:0 0 4px;line-height:1.3}
+header p{margin:0;font-size:.9rem;color:#d5e0e6}
+header .tomap{display:inline-block;margin-top:10px;color:#fff;font-weight:700;border:2px solid #fff;border-radius:12px;padding:8px 14px;text-decoration:none;min-height:44px}
+main{max-width:760px;margin:0 auto;padding:12px 14px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}
+.bar button,.bar select{font:inherit;font-size:1rem;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:6px 14px;cursor:pointer}
+.bar button.on{background:var(--ink);color:#fff}
+.bar label{font-size:.9rem;color:var(--sub);width:100%}
+#msg{font-size:.92rem;color:var(--sub);margin:6px 0 10px;min-height:1.4em}
+ul.libs{list-style:none;margin:0;padding:0}
+ul.libs>li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.libs h2{font-size:1.2rem;margin:0;line-height:1.35}
+.libs .meta{font-size:.85rem;color:var(--sub);margin:2px 0 6px}
+.st{font-size:1.1rem;font-weight:800;margin:4px 0}
+.st.o{color:var(--open)}.st.c{color:var(--shut)}.st.u{color:var(--sub)}
+.st .tag{display:inline-block;font-size:.8rem;font-weight:700;border-radius:8px;padding:1px 8px;margin-right:6px;color:#fff;vertical-align:2px}
+.st.o .tag{background:var(--open)}.st.c .tag{background:var(--shut)}.st.u .tag{background:#6b7780}
+.row{font-size:.95rem;margin:3px 0}
+.row b{font-weight:700}
+.note{font-size:.95rem;margin:8px 0 0;padding:8px 10px;border-left:4px solid #c9a227;background:#fffaf0}
+.note ul{margin:4px 0 0;padding-left:1.1em}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--acc);text-decoration:none;font-weight:700}
+footer{font-size:.85rem;color:var(--sub);max-width:760px;margin:0 auto;padding:0 14px 32px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(prefers-color-scheme:dark){:root{--ink:#e8eef2;--sub:#a9b6be;--line:#33424c;--bg:#0f171d;--open:#5fd18e;--shut:#ff8a8a;--acc:#7cb8ff}header{background:#1b2a34}ul.libs>li{background:#16222a}.bar button,.bar select{background:#16222a}.bar button.on{background:#e8eef2;color:#0f171d}.note{background:#2a2414}.st.o .tag,.st.c .tag{color:#0f171d}}
+</style>
+</head>
+<body>
+<header>
+  <h1>가까운 도서관, 오늘 몇 시까지?</h1>
+  <p>부천 시립도서관과 작은도서관의 오늘 운영시간입니다. 지도 없이 가볍게 봅니다.</p>
+  <a class="tomap" href="../?3d">지도로 보기</a>
+</header>
+<main>
+  <div class="bar" role="group" aria-label="보기 고르기">
+    <button type="button" id="kp" aria-pressed="true" class="on">시립도서관</button>
+    <button type="button" id="ks" aria-pressed="false">작은도서관</button>
+  </div>
+  <div class="bar">
+    <button type="button" id="geo">내 위치에서 가까운 순</button>
+    <label for="dong">또는 동네 고르기</label>
+    <select id="dong"><option value="">동네를 고르세요</option></select>
+  </div>
+  <p id="msg"></p><p id="say" class="sr" role="status" aria-live="polite"></p>
+  <ul class="libs" id="list"></ul>
+</main>
+<footer id="foot"></footer>
+<script>
+(function(){
+'use strict';
+var D={"asof":{"hours":"2026-12-15","programs":"2026-12-15","closures":"2026-12-19","notices":"2026-12-19"},"hol":{"2026-12-25":"성탄절","2027-01-01":"신정","2027-02-06":"설날 연휴","2027-02-07":"설날","2027-02-08":"설날 연휴","2027-02-09":"대체공휴일","2027-03-01":"삼일절","2027-05-05":"어린이날","2027-05-13":"부처님오신날","2027-06-06":"현충일","2027-07-17":"제헌절","2027-07-19":"대체공휴일","2027-08-15":"광복절","2027-08-16":"대체공휴일","2027-09-14":"추석 연휴","2027-09-15":"추석","2027-09-16":"추석 연휴","2027-10-03":"개천절","2027-10-04":"대체공휴일","2027-10-09":"한글날","2027-10-11":"대체공휴일","2027-12-25":"성탄절","2027-12-27":"대체공휴일"},"libs":[{"id":"P2030141007","n":"만화도서관","k":"p","g":"원미구","d":"상3동","la":37.50891,"lo":126.74229},{"id":"P2060141013","n":"꿈빛도서관","k":"p","g":"원미구","d":"중3동","la":37.50812,"lo":126.77371,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~18:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,18.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[7.0,22.0],"ad":"경기도 부천시 원미구 신흥로275번길 19(중동)"},{"id":"P2060141115","n":"꿈여울도서관","k":"p","g":"오정구","d":"성곡동","la":37.51543,"lo":126.80558,"cl":"매주 금요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~21:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,21.0],"we":[9.0,17.0],"off":[5],"asof":"2026-12-15"},"op":[9.0,21.0],"ad":"경기도 부천시 오정구 까치로 103(작동)"},{"id":"P2060141212","n":"도당도서관","k":"p","g":"원미구","d":"도당동","la":37.5161,"lo":126.78517,"cl":"매주 일요일·월요일, 법정공휴일·대체공휴일","ht":"종합자료실 평일 10:00~19:00 / 종합자료실 주말 10:00~19:00","sc":{"wd":[10.0,19.0],"we":[10.0,19.0],"off":[0,1],"asof":"2026-12-15"},"op":[10.0,19.0],"ad":"경기도 부천시 원미구 부천로 360(도당동)"},{"id":"P2060141210","n":"동화도서관","k":"p","g":"원미구","d":"상1동","la":37.49478,"lo":126.75421,"cl":"매주 일요일·월요일, 법정공휴일·대체공휴일","ht":"종합자료실 평일 09:00~18:00 / 종합자료실 주말 09:00~18:00","sc":{"wd":[9.0,18.0],"we":[9.0,18.0],"off":[0,1],"asof":"2026-12-15"},"op":[9.0,18.0],"ad":"경기도 부천시 원미구 장말로 107(상동)"},{"id":"P2060141267","n":"별빛마루도서관","k":"p","g":"소사구","d":"옥길동","la":37.46672,"lo":126.82107,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~22:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,22.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[9.0,22.0],"nt":[{"t":"별빛마루도서관 장서점검에 따른 휴실 및 상호대차, 무인예약 중지 안내","u":"https://www.bcl.go.kr/site/program/board/basicboard/view?menuid=019005001001001&pagesize=15&boardtypeid=26&boardid=96895","s":"2026-12-15"}],"ad":"경기도 부천시 소사구 옥길로 105(옥길동)"},{"id":"P2060141012","n":"북부도서관","k":"p","g":"원미구","d":"도당동","la":37.5206,"lo":126.7947,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~18:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,18.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[7.0,22.0],"ad":"경기도 부천시 원미구 삼작로301번길 5(도당동)"},{"id":"P2060141125","n":"상동도서관","k":"p","g":"원미구","d":"상2동","la":37.49014,"lo":126.74475,"cl":"매주 금요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~22:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,22.0],"we":[9.0,17.0],"off":[5],"asof":"2026-12-15"},"op":[9.0,22.0],"ad":"경기도 부천시 원미구 상이로 12(상동)"},{"id":"P2060141188","n":"송내도서관","k":"p","g":"소사구","d":"송내2동","la":37.48251,"lo":126.76656,"cl":"매주 금요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~22:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,22.0],"we":[9.0,17.0],"off":[5],"asof":"2026-12-15"},"op":[9.0,22.0],"ad":"경기도 부천시 소사구 경인로92번길 33(송내동)"},{"id":"P2060141266","n":"수주도서관","k":"p","g":"오정구","d":"고강본동","la":37.52433,"lo":126.81694,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~22:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,22.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[9.0,22.0],"ad":"경기도 부천시 오정구 고리울로8번길 77(고강동)"},{"id":"P2060141011","n":"심곡도서관","k":"p","g":"소사구","d":"심곡본동","la":37.48035,"lo":126.78395,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~18:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,18.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[9.0,22.0],"ad":"경기도 부천시 소사구 성무로 24(심곡본동)"},{"id":"P2060141234","n":"역곡도서관","k":"p","g":"원미구","d":"역곡2동","la":37.48828,"lo":126.80345,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~18:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,18.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[7.0,21.0],"ad":"경기도 부천시 원미구 지봉로51번길 54(역곡동)"},{"id":"P2060141285","n":"역곡밝은도서관","k":"p","g":"소사구","d":"역곡3동","la":37.48447,"lo":126.81592,"cl":"매주 토요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 10:00~19:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[10.0,19.0],"we":[9.0,17.0],"off":[6],"asof":"2026-12-15"},"op":[10.0,19.0],"ad":"경기도 부천시 소사구 경인로536번길 37(괴안동)"},{"id":"P2060141211","n":"오정도서관","k":"p","g":"오정구","d":"오정동","la":37.52835,"lo":126.79603,"cl":"매주 금요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~22:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,22.0],"we":[9.0,17.0],"off":[5],"asof":"2026-12-15"},"op":[7.0,22.0],"ad":"경기도 부천시 오정구 성오로 172(오정동)"},{"id":"P2060141010","n":"원미도서관","k":"p","g":"원미구","d":"원미1동","la":37.49899,"lo":126.79823,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~22:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,22.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[9.0,22.0],"ad":"경기도 부천시 원미구 소사로 456(원미동)"},{"id":"P2060141014","n":"책마루도서관","k":"p","g":"원미구","d":"중2동","la":37.49397,"lo":126.77011,"cl":"매주 월요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~18:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,18.0],"we":[9.0,17.0],"off":[1],"asof":"2026-12-15"},"op":[9.0,18.0],"ad":"경기도 부천시 원미구 심중로 121(중동)"},{"id":"P2060141089","n":"한울빛도서관","k":"p","g":"소사구","d":"소사본동","la":37.46794,"lo":126.79664,"cl":"매주 금요일, 법정공휴일(일요일 제외)·대체공휴일","ht":"종합자료실 평일 09:00~22:00 / 종합자료실 주말 09:00~17:00","sc":{"wd":[9.0,22.0],"we":[9.0,17.0],"off":[5],"asof":"2026-12-15"},"op":[9.0,18.0],"ad":"경기도 부천시 소사구 소사로 107(소사본동)"},{"id":"P2060141090","n":"해밀도서관","k":"p","g":"원미구","d":"중2동","la":37.49446,"lo":126.78047,"cl":"매주 일요일 및 법정공휴일","ht":"일반자료실: 09:00~21:00 자유열람실: 08:00~22:00 어린이자료실: 09:00~18:00 정보화자료실: 09:00~18:00","op":[9.0,21.0],"ad":"경기도 부천시 옥산로10번길 4"},{"id":"S2601200006","n":"상동행복작은도서관","k":"s","g":"원미구","d":"상동","la":37.48815,"lo":126.75547},{"id":"S2504020003","n":"태양처럼눈부신빛나작은도서관","k":"s","g":"원미구","d":"상동","la":37.49123,"lo":126.76271},{"id":"S2501220005","n":"산뜰작은도서관","k":"s","g":"소사구","d":"괴안동","la":37.47634,"lo":126.80761},{"id":"S2501160005","n":"부천시소사칙칙폭폭도서관","k":"s","g":"원미구","d":"소사동","la":37.48682,"lo":126.79173,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"평일 11:00~20:00(점심 휴게시간 14:00~15:00)","op":[11.0,20.0]},{"id":"S2501150006","n":"슈필라움작은도서관","k":"s","g":"소사구","d":"송내2동","la":37.48416,"lo":126.77373},{"id":"S2411200003","n":"옥길꿈자라는작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.47069,"lo":126.818},{"id":"S2402220001","n":"우리동네행복한작은도서관","k":"s","g":"원미구","d":"약대동","la":37.51412,"lo":126.76991},{"id":"S2401310001","n":"스마일작은도서관","k":"s","g":"소사구","d":"송내1동","la":37.48343,"lo":126.76164},{"id":"S3706588","n":"부천옥길자이아파트작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.4634,"lo":126.81323},{"id":"S3489424","n":"디딤돌작은도서관","k":"s","g":"원미구","d":"중1동","la":37.50095,"lo":126.77351},{"id":"S3285386","n":"행복작은도서관","k":"s","g":"원미구","d":"도당동","la":37.50802,"lo":126.78286},{"id":"S3273870","n":"겨자씨작은도서관","k":"s","g":"소사구","d":"역곡3동","la":37.48478,"lo":126.81666},{"id":"S3273869","n":"호반작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.46037,"lo":126.81145},{"id":"S3031129","n":"정언작은도서관","k":"s","g":"소사구","d":"송내1동","la":37.48693,"lo":126.74404},{"id":"S2687753","n":"신흥어울마당 작은도서관","k":"s","g":"오정구","d":"신흥동","la":37.52046,"lo":126.77334,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"평일 09:00~18:00","op":[9.0,18.0]},{"id":"S2666344","n":"혜윰작은도서관","k":"s","g":"원미구","d":"도당동","la":37.52005,"lo":126.79204},{"id":"S2490116","n":"상동어울마당 작은도서관","k":"s","g":"원미구","d":"상동","la":37.48887,"lo":126.76232,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"월-금 9:00~18:00","op":[9.0,18.0],"nt":[{"t":"[상동어울마당] 장서점검으로 인한 임시휴관 안내 (12/28~12/31)","u":"https://www.bcl.go.kr/site/program/board/basicboard/view?menuid=019005001001002&pagesize=10&boardtypeid=286&boardid=96955","s":"2026-12-15"}]},{"id":"S2487025","n":"센트리뷰꿈꾸는작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.46251,"lo":126.81755},{"id":"S2487024","n":"꿈꾸는작은도서관","k":"s","g":"소사구","d":"소사본1동","la":37.47275,"lo":126.8038},{"id":"S2487021","n":"시루작은도서관","k":"s","g":"원미구","d":"춘의동","la":37.50527,"lo":126.78632},{"id":"S2487020","n":"나들목작은도서관","k":"s","g":"소사구","d":"괴안동","la":37.47768,"lo":126.81106},{"id":"S2487019","n":"보듬작은도서관","k":"s","g":"원미구","d":"역곡1동","la":37.48637,"lo":126.81372},{"id":"S2257643","n":"지혜의숲작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.46281,"lo":126.82619},{"id":"S2257642","n":"드림작은도서관","k":"s","g":"원미구","d":"심곡3동","la":37.48704,"lo":126.77632},{"id":"S2257641","n":"제일풍경채제이드카운티2단지작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.46564,"lo":126.82696},{"id":"S2257640","n":"다음드림작은도서관","k":"s","g":"오정구","d":"원종1동","la":37.52544,"lo":126.81023},{"id":"S2257639","n":"산들바람작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.46388,"lo":126.82066},{"id":"S1971884","n":"옥길데시앙작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.4647,"lo":126.82524},{"id":"S1971883","n":"빨간지붕작은도서관","k":"s","g":"원미구","d":"상동","la":37.48966,"lo":126.75968},{"id":"S1969373","n":"시정담벼락","k":"s","g":"원미구","d":"중1동","la":37.50358,"lo":126.76534,"cl":"-","ht":"-","op":[6.0,21.0]},{"id":"S1969372","n":"신중동역칙칙폭폭도서관","k":"s","g":"원미구","d":"중2동","la":37.50296,"lo":126.77649,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"-","op":[11.0,20.0]},{"id":"S1830553","n":"소사랑 작은도서관","k":"s","g":"소사구","d":"소사본동","la":37.47982,"lo":126.79735},{"id":"S1830551","n":"여월휴먼시아1단지 작은도서관","k":"s","g":"오정구","d":"성곡동","la":37.51465,"lo":126.79952},{"id":"S1830546","n":"세리 작은도서관","k":"s","g":"오정구","d":"원종2동","la":37.52668,"lo":126.80089},{"id":"S1830539","n":"산들메작은도서관","k":"s","g":"소사구","d":"범박동","la":37.46985,"lo":126.80939},{"id":"S1828402","n":"우리동네작은도서관","k":"s","g":"원미구","d":"중동","la":37.4876,"lo":126.76976},{"id":"S1828401","n":"래미안부천중동아파트작은도서관","k":"s","g":"원미구","d":"중3동","la":37.50802,"lo":126.77577},{"id":"S1476065","n":"팰리스카운티 작은도서관","k":"s","g":"원미구","d":"중동","la":37.48864,"lo":126.76671},{"id":"S1474203","n":"그라페작은도서관","k":"s","g":"원미구","d":"중동","la":37.49454,"lo":126.76598},{"id":"S1474200","n":"복사꽃작은도서관","k":"s","g":"소사구","d":"소사본1동","la":37.47439,"lo":126.80228},{"id":"S1474197","n":"꿈이있는 작은도서관","k":"s","g":"오정구","d":"오정동","la":37.52507,"lo":126.78579},{"id":"S1474194","n":"Jump작은도서관","k":"s","g":"오정구","d":"원종1동","la":37.53239,"lo":126.80457},{"id":"S1474192","n":"언덕위광장작은도서관","k":"s","g":"소사구","d":"역곡3동","la":37.4765,"lo":126.81284},{"id":"S1082518","n":"성진어린이작은도서관","k":"s","g":"원미구","d":"상동","la":37.49151,"lo":126.76528},{"id":"S1082416","n":"진말책향기작은도서관","k":"s","g":"원미구","d":"심곡1동","la":37.49093,"lo":126.78061,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"평일 오전9시~오후6시 (오후1시~2시 점심시간 휴무)","op":[9.0,18.0],"nt":[{"t":"[진말책향기] 장서점검으로 인한 임시휴관 안내 (12/28~12/31)","u":"https://www.bcl.go.kr/site/program/board/basicboard/view?menuid=019005001001002&pagesize=10&boardtypeid=286&boardid=96918","s":"2026-12-15"}]},{"id":"S1082396","n":"주왕 작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.47276,"lo":126.81601},{"id":"S1082393","n":"한사랑작은도서관","k":"s","g":"오정구","d":"원종2동","la":37.52616,"lo":126.80337},{"id":"S1049349","n":"숲속 작은도서관","k":"s","g":"원미구","d":"중1동","la":37.5006,"lo":126.76372,"cl":"매주 월요일, 일요일 / 법정공휴일","ht":"-","op":[11.0,20.0]},{"id":"S1049345","n":"사랑나무가족도서관","k":"s","g":"원미구","d":"중2동","la":37.50073,"lo":126.78289,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"-","op":[10.0,19.0]},{"id":"S1049343","n":"복된드림센터작은도서관","k":"s","g":"원미구","d":"원미2동","la":37.4922,"lo":126.78538},{"id":"S1049340","n":"민들레 작은도서관","k":"s","g":"원미구","d":"원미1동","la":37.49438,"lo":126.79307},{"id":"S1049338","n":"뜰안에작은나무 작은도서관","k":"s","g":"원미구","d":"역곡1동","la":37.48863,"lo":126.8127},{"id":"S1049337","n":"역곡역e편한세상 작은도서관","k":"s","g":"원미구","d":"역곡2동","la":37.48647,"lo":126.80867},{"id":"S1049335","n":"새마을문고중앙회부천시지부","k":"s","g":"원미구","d":"약대동","la":37.5131,"lo":126.77484},{"id":"S1049334","n":"약대신나는가족도서관","k":"s","g":"원미구","d":"약대동","la":37.51331,"lo":126.77131,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"월~금 09:00~18:00, 점심시간 13:00~14:00 미운영","op":[9.0,18.0]},{"id":"S1049333","n":"햇살이가득한작은도서관","k":"s","g":"원미구","d":"원미2동","la":37.49227,"lo":126.78767,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"월-금 09:00-18:00 (점심시간 13:00~14:00)","op":[9.0,18.0]},{"id":"S1049330","n":"송내자이작은도서관","k":"s","g":"소사구","d":"송내1동","la":37.4818,"lo":126.75681},{"id":"S1049329","n":"상동역칙칙폭폭도서관","k":"s","g":"원미구","d":"상2동","la":37.50581,"lo":126.75319,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"-","op":[11.0,20.0]},{"id":"S1049328","n":"민들레홀씨작은도서관","k":"s","g":"원미구","d":"상3동","la":37.50822,"lo":126.75087,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"점심시간 미운영 : 12:30 ~ 13:30","op":[9.0,18.0]},{"id":"S1049326","n":"책마을작은도서관","k":"s","g":"원미구","d":"상동","la":37.49252,"lo":126.76548},{"id":"S1049320","n":"누리마루작은도서관","k":"s","g":"원미구","d":"상2동","la":37.49129,"lo":126.74752},{"id":"S1049319","n":"길벗작은도서관","k":"s","g":"원미구","d":"도당동","la":37.507,"lo":126.78132},{"id":"S1049311","n":"꿈꾸는새싹작은도서관","k":"s","g":"오정구","d":"오정동","la":37.52592,"lo":126.7978,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"월-금 09:00-18:00 / (휴게시간 13:00-14:00)","op":[9.0,18.0],"nt":[{"t":"[꿈꾸는새싹]장서점검에 따른 임시휴관 안내 (2027/1/4~1/15)","u":"https://www.bcl.go.kr/site/program/board/basicboard/view?menuid=019005001001002&pagesize=10&boardtypeid=286&boardid=96934","s":"2026-12-15"}]},{"id":"S1049307","n":"여월휴먼시아 작은도서관","k":"s","g":"오정구","d":"성곡동","la":37.50822,"lo":126.80633},{"id":"S1049306","n":"행복한작은도서관","k":"s","g":"오정구","d":"오정동","la":37.52401,"lo":126.78506,"cl":"매주 일요일 / 법정공휴일","ht":"-","op":[10.0,20.0]},{"id":"S1049305","n":"아름드리작은도서관","k":"s","g":"오정구","d":"신흥동","la":37.51975,"lo":126.76648,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"-","op":[9.0,18.0]},{"id":"S1049304","n":"평화비전작은도서관","k":"s","g":"오정구","d":"성곡동","la":37.51964,"lo":126.79593},{"id":"S1049303","n":"옹달샘 작은도서관","k":"s","g":"오정구","d":"고강본동","la":37.53062,"lo":126.81852},{"id":"S1049301","n":"도란도란작은도서관","k":"s","g":"오정구","d":"고강본동","la":37.52706,"lo":126.82482,"cl":"매주 일요일 / 법정공휴일","ht":"-","op":[9.0,18.0]},{"id":"S1049297","n":"복사꽃필무렵작은도서관","k":"s","g":"소사구","d":"심곡본동","la":37.48066,"lo":126.78018,"cl":"매주 토,일요일 / 법정공휴일","ht":"평일 9시~18시 (점심시간 12:00-13:00)","op":[9.0,18.0]},{"id":"S1049295","n":"좋은나무 작은도서관","k":"s","g":"소사구","d":"송내1동","la":37.48534,"lo":126.76167},{"id":"S1049294","n":"행복듬book 작은도서관","k":"s","g":"소사구","d":"송내1동","la":37.47941,"lo":126.7621},{"id":"S1049293","n":"송내 작은도서관","k":"s","g":"소사구","d":"송내2동","la":37.48494,"lo":126.771},{"id":"S1049291","n":"염광작은도서관","k":"s","g":"소사구","d":"소사본동","la":37.46961,"lo":126.79372},{"id":"S1049287","n":"신광작은도서관","k":"s","g":"소사구","d":"심곡본1동","la":37.47658,"lo":126.77616},{"id":"S1049286","n":"시온열린작은도서관","k":"s","g":"소사구","d":"범박동","la":37.47149,"lo":126.80511,"cl":"매월 짝수주 토요일, 일요일 / 법정공휴일","ht":"-","op":[9.0,18.0],"nt":[{"t":"[시온열린] 휴관 중 임시 도서관 운영 안내","u":"https://www.bcl.go.kr/site/program/board/basicboard/view?menuid=019005001001002&pagesize=10&boardtypeid=286&boardid=96957","s":"2026-12-15"}]},{"id":"S1049284","n":"범박파밀리에포레스트작은도서관","k":"s","g":"소사구","d":"옥길동","la":37.46698,"lo":126.81417},{"id":"S1049282","n":"함께하는작은도서관","k":"s","g":"소사구","d":"범박동","la":37.47018,"lo":126.80612},{"id":"S1049278","n":"글마루작은도서관","k":"s","g":"소사구","d":"소사본동","la":37.47891,"lo":126.7964,"cl":"매주 토요일, 일요일 / 법정공휴일","ht":"월~금요일 운영 09:00~18:00 (점심시간 휴무 13:00~14:00)","op":[9.0,18.0]}],"dongs":[["고강1동",37.5312,126.8116],["고강본동",37.5281,126.8229],["괴안동",37.4775,126.8091],["도당동",37.513,126.7884],["범박동",37.4693,126.8074],["상1동",37.4916,126.7507],["상2동",37.4993,126.7475],["상3동",37.5125,126.7523],["상동",37.4914,126.7615],["성곡동",37.5157,126.81],["소사동",37.4863,126.7951],["소사본1동",37.4713,126.8026],["소사본동",37.4739,126.7925],["송내1동",37.4827,126.7561],["송내2동",37.4776,126.7683],["신흥동",37.5235,126.7716],["심곡1동",37.4944,126.7821],["심곡2동",37.4868,126.7867],["심곡3동",37.4903,126.7744],["심곡본1동",37.4758,126.776],["심곡본동",37.4762,126.7829],["약대동",37.5133,126.7697],["역곡1동",37.4936,126.8086],["역곡2동",37.4883,126.8013],["역곡3동",37.4803,126.8155],["오정동",37.5378,126.7791],["옥길동",37.4678,126.8215],["원미1동",37.4969,126.7949],["원미2동",37.4892,126.7914],["원종1동",37.5311,126.8037],["원종2동",37.5267,126.7985],["중1동",37.4985,126.7682],["중2동",37.4957,126.7756],["중3동",37.508,126.7726],["중4동",37.5099,126.7645],["중동",37.4907,126.7676],["춘의동",37.5008,126.8027]],"src":"운영시간·프로그램: 부천시립도서관 누리집, 임시 휴관: 사람이 누리집 공지로 확인한 표, 휴관·휴실 공지: 누리집 새 글 제목·원문 연결, 위치: 공공데이터포털·국가도서관통계·브이월드"};
+var DAY='일월화수목금토';
+function kst(){var n=new Date(Date.now()+9*3600e3);return{ymd:n.toISOString().slice(0,10),dow:n.getUTCDay(),h:n.getUTCHours()+n.getUTCMinutes()/60}}
+function addDays(y,k){return new Date(Date.parse(y+'T00:00:00Z')+k*864e5).toISOString().slice(0,10)}
+function dowOf(y){return new Date(y+'T00:00:00Z').getUTCDay()}
+function hhmm(h){return String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0')}
+function md(y){return (+y.slice(5,7))+'월 '+(+y.slice(8,10))+'일'}
+function fmtDay(y){return md(y)+'('+DAY[dowOf(y)]+')'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function dayInfo(l,y){
+  var cl=(l.cs||[]).filter(function(c){return c.from<=y&&y<=c.to})[0];
+  if(cl)return{st:'c',why:(cl.kind||'휴관')+(cl.reason?'('+cl.reason+')':'')};
+  var dow=dowOf(y),hol=D.hol[y];
+  if(hol&&dow!==0&&/공휴일/.test(l.cl||''))return{st:'c',why:'공휴일 휴관('+hol+')'};
+  var S=l.sc;
+  if(S){if(S.off.indexOf(dow)>=0)return{st:'c',why:'정기 휴관(매주 '+DAY[dow]+'요일)'};return{st:'o',rng:(dow===0||dow===6)?S.we:S.wd}}
+  if(l.op){var m=/매주\s*([일월화수목금토](?:[,·\s]*[일월화수목금토])*)/.exec(l.cl||'');if(m&&m[1].indexOf(DAY[dow])>=0)return{st:'c',why:'정기 휴관(매주 '+DAY[dow]+'요일)'};return{st:'o',rng:l.op,rough:true}}
+  return{st:'u'};
+}
+function nowInfo(l){
+  var t=kst(),d=dayInfo(l,t.ymd);
+  if(d.st==='o'){
+    var r=d.rough?' (대략)':'';
+    if(t.h<d.rng[0])return{st:'c',tag:'열기 전',txt:'오늘 '+hhmm(d.rng[0])+'에 열고 '+hhmm(d.rng[1])+'까지'+r};
+    if(t.h>=d.rng[1])return{st:'c',tag:'닫음',txt:'오늘은 '+hhmm(d.rng[1])+'에 닫았어요'+r};
+    return{st:'o',tag:'지금 열림',txt:'오늘 '+hhmm(d.rng[1])+'까지'+r};
+  }
+  if(d.st==='c')return{st:'c',tag:'오늘 쉼',txt:d.why};
+  return{st:'u',tag:'확인 필요',txt:'운영시간 자료가 없어요. 누리집에서 확인하세요.'};
+}
+function soon(l){
+  var t=kst(),out=[];
+  (l.cs||[]).forEach(function(c){if(c.to>=t.ymd&&c.from<=addDays(t.ymd,21))out.push((c.from===c.to?fmtDay(c.from):fmtDay(c.from)+'~'+fmtDay(c.to))+' '+(c.kind||'휴관')+(c.reason?'('+c.reason+')':''))});
+  if(/공휴일/.test(l.cl||''))for(var k=1;k<=14;k++){var y=addDays(t.ymd,k);if(D.hol[y]&&dowOf(y)!==0&&!(l.cs||[]).some(function(c){return c.from<=y&&y<=c.to}))out.push(fmtDay(y)+' '+D.hol[y]+' 휴관')}
+  return out;
+}
+function km(a,b){var R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.pow(Math.sin(dl/2),2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.pow(Math.sin(dg/2),2);return 2*R*Math.asin(Math.sqrt(x))}
+function kmTxt(k){return k<1?Math.round(k*100)*10+' m':k.toFixed(1)+' km'}
+
+var kind='p',here=null,hereName='';
+function render(say){
+  var t=kst(),L=D.libs.filter(function(l){return l.k===kind});
+  L.forEach(function(l){l._d=here?km(here,[l.la,l.lo]):null});
+  if(here)L.sort(function(a,b){return a._d-b._d});
+  else L.sort(function(a,b){var o={o:0,c:1,u:2};var x=nowInfo(a).st,y=nowInfo(b).st;return (o[x]-o[y])||a.n.localeCompare(b.n,'ko')});
+  var h='';
+  L.forEach(function(l){
+    var s=nowInfo(l),sn=soon(l);
+    h+='<li><article aria-labelledby="h-'+esc(l.id)+'"><h2 id="h-'+esc(l.id)+'">'+esc(l.n)+'</h2>';
+    h+='<p class="meta">'+esc([l.g,l.d].filter(Boolean).join(' '))+(l._d!=null?' · 여기서 '+kmTxt(l._d):'')+'</p>';
+    h+='<p class="st '+s.st+'"><span class="tag">'+s.tag+'</span>'+esc(s.txt)+'</p>';
+    if(l.ht)h+='<p class="row"><b>운영시간</b> '+esc(l.ht)+'</p>';
+    if(l.cl)h+='<p class="row"><b>정기 휴관</b> '+esc(l.cl)+'</p>';
+    if(l.ad)h+='<p class="row"><b>주소</b> '+esc(l.ad)+'</p>';
+    if(sn.length)h+='<div class="note"><b>다가오는 휴관</b><ul>'+sn.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
+    if(l.nt&&l.nt.length){h+='<div class="note"><b>누리집 휴관·휴실 공지</b> <span class="meta">(제목과 원문 연결만 보여 줘요. 날짜는 원문에서 확인하세요)</span><ul>';
+      l.nt.forEach(function(n){h+='<li><a href="'+esc(n.u)+'" target="_blank" rel="noopener">'+esc(n.t)+'<span class="sr"> (새 창)</span></a> <span class="meta">· '+esc(md(n.s))+' 확인</span></li>'});h+='</ul></div>'}
+    h+='<div class="acts"><a href="../?3d#lib='+encodeURIComponent(l.id)+'" aria-label="'+esc(l.n)+' 지도로 보기">지도로 보기</a></div>';
+    h+='</article></li>';
+  });
+  document.getElementById('list').innerHTML=h||'<li>보여 줄 도서관이 없어요.</li>';
+  var now=t.ymd.slice(0,4)+'년 '+md(t.ymd)+'('+DAY[t.dow]+') '+hhmm(t.h);
+  var tx=now+' 기준 · '+(kind==='p'?'시립도서관':'작은도서관')+' '+L.length+'곳'+(here?' · '+hereName+'에서 가까운 순':' · 지금 연 곳부터');document.getElementById('msg').textContent=tx;if(say)document.getElementById('say').textContent=tx;
+}
+function setKind(k){kind=k;['kp','ks'].forEach(function(id){var b=document.getElementById(id),on=(id==='kp')===(k==='p');b.className=on?'on':'';b.setAttribute('aria-pressed',on)});render(1)}
+document.getElementById('kp').onclick=function(){setKind('p')};
+document.getElementById('ks').onclick=function(){setKind('s')};
+var sel=document.getElementById('dong');
+D.dongs.forEach(function(d,i){var o=document.createElement('option');o.value=i;o.textContent=d[0];sel.appendChild(o)});
+sel.onchange=function(){if(sel.value===''){here=null;render(1);return}var d=D.dongs[+sel.value];here=[d[1],d[2]];hereName=d[0];render(1)};
+document.getElementById('geo').onclick=function(){
+  var m=document.getElementById('say');
+  if(!navigator.geolocation){m.textContent='이 브라우저는 위치를 쓸 수 없어요. 동네를 골라 주세요.';return}
+  m.textContent='위치를 확인하는 중이에요…';
+  navigator.geolocation.getCurrentPosition(function(p){here=[p.coords.latitude,p.coords.longitude];hereName='내 위치';sel.value='';render(1)},
+    function(){m.textContent='위치를 받지 못했어요. 동네를 골라 주세요.'},{maximumAge:300000,timeout:10000});
+};
+var a=D.asof;
+document.getElementById('foot').innerHTML='<p>운영시간·정기 휴관: 부천시립도서관 누리집('+esc(a.hours||'미확인')+' 확인). 임시 휴관은 사람이 공지 원문을 확인한 것만 표시해요('+esc(a.closures||'미확인')+' 확인). 공지 목록: '+esc(a.notices||'미확인')+' 확인.</p><p>작은도서관은 운영시간 자료가 없는 곳이 많아요. 가기 전에 누리집에서 확인하세요. 내 위치는 이 화면에서만 쓰고 어디에도 보내지 않아요.</p><p>개인이 만든 비공식 안내입니다. 정확한 내용은 <a href="https://www.bcl.go.kr/" target="_blank" rel="noopener">부천시립도서관 누리집<span class="sr"> (새 창)</span></a>에서 확인하세요.</p>';
+render();
+setInterval(function(){if(!document.hidden)render()},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
+})();
+</script>
+</body>
+</html>
