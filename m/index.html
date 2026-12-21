@@ -52,7 +52,7 @@ body.map #mapwrap{display:block}#map{position:absolute;inset:0;background:#eceff
 <div id="view" aria-label="미리 그린 장면, 옆으로 밀면 돌아갑니다"><div id="dn" role="group" aria-label="낮과 밤"><button type="button" data-v="day" aria-pressed="true">낮</button><button type="button" data-v="night" aria-pressed="false">밤</button></div><div id="spin">← 옆으로 밀면 돌아가요 →</div><span class="tag" id="tag">미리 그린 장면</span></div>
 <section id="mapwrap" aria-label="부천 전체 미리 그린 지도"><div id="map"></div><div id="dir" role="group" aria-label="바라보는 쪽"><button type="button" data-a="0" aria-pressed="true">북</button><button type="button" data-a="90" aria-pressed="false">동</button><button type="button" data-a="180" aria-pressed="false">남</button><button type="button" data-a="270" aria-pressed="false">서</button></div><div id="mapmsg"></div><div id="bookBar" role="status" hidden></div></section>
 <main id="info"></main>
-<script src="../ask.js?v=4eba0f5-1797811263" defer></script>
+<script src="../ask.js?v=82096a3-1797814190" defer></script>
 <script src="./lib/leaflet.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -126,5 +126,5 @@ fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs
 // 장면이 있는 시립도서관은 장면으로, 작은도서관 등은 미리 그린 지도에서 그 자리로(휴대폰에서 무거운 3D로 보내지 않음)
 window.__askGo=async id=>{const l=D&&D.libs.find(x=>x.id===id);if(l){if(document.body.classList.contains('map'))setTab('lib');pick(l);scrollTo(0,0);return}
  setTab('map');if(!M)await loadDir(az);const m=MM[az],q=m&&m.libs.find(x=>x.id===id);if(!q){location.href='../?3d#lib='+encodeURIComponent(id);return}M.invalidateSize();M.setView(M.unproject([q.px,q.py],m.zmax),m.zmax,{animate:false})};
-</script><script src="../music.js?v=4eba0f5-1797811263" data-base="../" data-host="header h1" data-style="margin-left:8px" defer></script>
+</script><script src="../music.js?v=82096a3-1797814190" data-base="../" data-host="header h1" data-style="margin-left:8px" defer></script>
 </body></html>
