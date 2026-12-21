@@ -381,8 +381,8 @@
 ]
 }
 ],
-"model_floors": 4,
-"model_height_m": 16.8,
+"model_floors": 3,
+"model_height_m": 12.8,
 "kind": "실제 자료(누리집 시설현황)",
 "src": "부천시립도서관 누리집 시설현황 https://www.bcl.go.kr/site/homepage/menu/viewMenu?menuid=019006003002#lib04 (2026-12-15 받음)",
 "note": "층마다 공간 이름만 있음. 층 안 위치(어느 쪽)는 원천에 없어 표시하지 않음"
