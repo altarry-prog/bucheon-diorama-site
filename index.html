@@ -82,6 +82,13 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
 .lay{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;margin:6px 0 10px}.lay label{display:inline-flex;gap:6px;align-items:center;min-height:34px;padding:0 12px 0 8px;border-radius:17px;border:1px solid var(--line);cursor:pointer;color:var(--mute);background:var(--card);transition:background .15s}.lay label:has(input:checked){background:light-dark(#eaf1ff,#1b3350);border-color:light-dark(#b9cdf5,#2b4f7a);color:var(--ink)}.lay input{width:16px;height:16px;margin:0;accent-color:#2b6cff}.lay small{font-size:12px}
 .lg{display:grid;gap:4px;font-size:13px;color:var(--mute);margin:4px 0}.lg span{display:flex;gap:8px;align-items:center}.sw{display:inline-block;width:26px;height:12px;border-radius:6px;flex:none}
 #open{margin-top:4px;font-size:13px!important;display:inline-block;font-size:14px;font-weight:600;background:#e9f6ef;color:#0f3d26;border-radius:14px;padding:3px 10px;pointer-events:auto}#open small{color:#4a6a58;font-weight:400}
+#askDock.askBtns.mini{flex-wrap:wrap}
+#askDock button[data-ask=near] div{display:block}
+#askDock button[data-ask=near] div::after{content:" 도서관"}
+@media(max-width:420px){
+ #askDock.askBtns.mini{gap:4px}
+ #askDock button:not([data-ask=near]) i{display:none}
+}
 #askDock{margin-top:8px;pointer-events:auto;flex-wrap:nowrap}body:has(#intro) #askDock{display:none}#askDock button{background:rgba(255,255,255,.95)}@media(max-width:600px){#askDock button{min-height:36px!important;padding:0 10px!important;font-size:13px!important}}
 #open i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#1f9d57;margin-right:6px;vertical-align:0}
 #card .x{position:absolute;right:8px;top:8px;min-height:32px;width:32px;padding:0;border-radius:16px}
