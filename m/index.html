@@ -138,7 +138,7 @@ $('#dir').addEventListener('click',e=>{const b=e.target.closest('button');if(b)l
 function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));document.body.classList.toggle('map',t==='map');
  if(t==='map'){if(!M)loadDir(az,cur&&cur.name);else{M.invalidateSize();}}}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
-fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l.name.replace('도서관',''))}</button>`).join('');
+fetch('./data.json?v=8b841d1').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l.name.replace('도서관',''))}</button>`).join('');
  $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(d.libs.find(l=>l.id===b.dataset.id))});
  pick(d.libs.find(l=>/상동/.test(l.name))||d.libs[0])});
 // 장면이 있는 시립도서관은 장면으로, 작은도서관 등은 미리 그린 지도에서 그 자리로(휴대폰에서 무거운 3D로 보내지 않음)
