@@ -13,7 +13,6 @@ h1{font-size:19px;margin:0 0 8px;letter-spacing:-.3px}
 #chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#chips::-webkit-scrollbar{display:none}
 #chips button{flex:none;border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 #chips button[aria-pressed=true]{background:var(--ink);color:#fff}#chips button.wait{color:#9aa5ad}
-#planMap{background:var(--ink);color:white;border:0;border-radius:24px;min-height:44px;padding:10px 18px;font:inherit}
 #view{position:relative;margin:4px 12px 0;border-radius:18px;overflow:hidden;background:#dfe5e8;aspect-ratio:4/5;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #view .tag{position:absolute;left:10px;bottom:10px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.88);font-size:12.5px;color:var(--sub)}
@@ -55,34 +54,11 @@ body.map #mapwrap{display:block}#map{position:absolute;inset:0;background:#eceff
 <div id="view" aria-label="미리 그린 장면, 옆으로 밀면 돌아갑니다"><div id="dn" role="group" aria-label="낮과 밤"><button type="button" data-v="day" aria-pressed="true">낮</button><button type="button" data-v="night" aria-pressed="false">밤</button></div><div id="spin">← 옆으로 밀면 돌아가요 →</div><span class="tag" id="tag">미리 그린 장면</span></div>
 <section id="mapwrap" aria-label="부천 전체 미리 그린 지도"><div id="map"></div><div id="dir" role="group" aria-label="바라보는 쪽"><button type="button" data-a="0" aria-pressed="true">북</button><button type="button" data-a="90" aria-pressed="false">동</button><button type="button" data-a="180" aria-pressed="false">남</button><button type="button" data-a="270" aria-pressed="false">서</button></div><div id="mapmsg"></div><div id="subBar" role="status" hidden></div><div id="bookBar" role="status" hidden></div></section>
 <main id="info"></main>
-<script src="../ask.js?v=near-7c1873c" defer></script>
+<script src="../ask.js?v=2adfcb4-1797897919" defer></script>
 <script src="./lib/leaflet.js"></script>
-<script src="../subway.js?v=f92a786-1797860435"></script>
+<script src="../subway.js?v=2adfcb4-1797897919"></script>
 <script>
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// src/template.html의 소사본동 134번지 일원 문화공원 대표점. 운영 중인 관과 구분한다.
-const planned={id:'sosa-planned',name:'소사도서관(예정)'};
-function addPlannedMark(m){
- if(m.libs.some(q=>q.id===planned.id||q.name?.includes('소사도서관')))return;
- const x=1105.18,z=3009.82,k=m.tilePx/m.tileM;
- m.libs.push({...planned,kind:'public',px:(x*m.R[0]+z*m.R[2]-m.minX)*k,
-  py:(m.maxY-x*m.U[0]-z*m.U[2])*k})
-}
-function showPlan(){
- imgs=[];view.querySelectorAll('img,.empty').forEach(e=>e.remove());
- $('#info').innerHTML=`<div class="card"><h2>소사도서관(예정)</h2>
-  <p class="sub">소사구 소사본동 134번지 일원</p>
-  <p>2027년 개관 예정인 도서관과 수영장 복합시설입니다. 이름은 가칭이며 지도에는 서쪽 문화공원 부지의 대략적인 위치를 표시합니다.</p>
-  <button type="button" id="planMap">지도에서 위치 보기</button>
-  <p><a href="../?3d#lib=sosa-planned">3D로 보기 ↗</a></p>
-  <a href="https://www.bucheon.go.kr/site/program/gosi/view?ancmt_mgt_no=108811&amp;menuid=148002003001" target="_blank" rel="noopener noreferrer">부천시 공고 제2026-3169호 ↗</a></div>`;
- $('#planMap').onclick=()=>{
-  if(BOOKHIT)window.__askBook(null);
-  const existing=!!M;
-  setTab('map');
-  if(existing)loadDir(az,planned.name)
- }
-}
 let D=null,cur=null,mode='day',frame=0,imgs=[];
 const view=$('#view');
 function kstHour(){const n=new Date(Date.now()+9*3600e3);return{h:n.getUTCHours()+n.getUTCMinutes()/60,dow:n.getUTCDay()}}
@@ -90,8 +66,6 @@ function openNow(l){if(!l.open)return null;const {h,dow}=kstHour();if(/금요일
  const we=dow===0||dow===6;let [a,b]=l.open;if(we){const m=/주말\s*(\d+):(\d+)~(\d+):(\d+)/.exec(l.hours||'');if(m)b=+m[3]+ +m[4]/60}return h>=a&&h<b}
 function pick(l){cur=l;history.replaceState(null,'',location.pathname);document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===l.id));
  const b=document.querySelector(`#chips button[data-id="${l.id}"]`);if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
- view.hidden=l===planned;
- if(l===planned){showPlan();window.scrollTo({top:0});return}
  if(!l.imgs[mode].length&&l.imgs.day.length)mode='day';setMode(mode);renderInfo(l);window.scrollTo({top:0})}
 function setMode(m){mode=m;document.querySelectorAll('#dn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
  $('#dn').style.display=cur.imgs.night.length?'flex':'none';
@@ -121,7 +95,6 @@ function mapMsg(t){const e=$('#mapmsg');e.textContent=t||'';e.style.display=t?'g
 async function loadDir(a,keep){let m=MM[a];if(!m){try{const r=await fetch(TB[a]+'/meta.json',{cache:'no-cache'});if(!r.ok)throw 0;m=MM[a]=await r.json()}catch(e){m=null}}
  document.querySelectorAll('#dir button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===a));
  if(!m){mapMsg('이 방향 지도는 아직 그리는 중이에요. 다른 방향을 눌러 보거나 잠시 뒤에 다시 열어 주세요.');return}
- addPlannedMark(m);
  mapMsg('');az=a;const z=m.zmax,W=m.gw*m.tilePx,H=m.gh*m.tilePx;
  if(!M){M=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:z+1,zoomSnap:.25,attributionControl:false,zoomControl:false,maxBoundsViscosity:.8})}
  const un=(x,y)=>M.unproject([x,y],z),bd=L.latLngBounds(un(0,H),un(W,0));
@@ -133,7 +106,7 @@ async function loadDir(a,keep){let m=MM[a];if(!m){try{const r=await fetch(TB[a]+
  M.setView(t?un(t.px,t.py):bd.getCenter(),z-1,{animate:false})}
 // 지도 이름표: 평소엔 시립도서관만, 책 찾기 결과가 있으면 그 책 있는 도서관(작은도서관 포함)만 '지금 n권'·'대출 중'과 함께
 function drawMarks(){const m=MM[az];if(!M||!m)return;const z=m.zmax,un=(x,y)=>M.unproject([x,y],z);if(ML)M.removeLayer(ML);ML=L.layerGroup();const libs=D?D.libs:[];
- m.libs.forEach(q=>{const r=BOOKHIT&&BOOKHIT[q.id],l=libs.find(x=>x.id===q.id);if(BOOKHIT?!r:!l)return;const nm=l===planned?planned.name:(l||q).name.replace('부천시립','').replace('도서관','');
+ m.libs.forEach(q=>{const r=BOOKHIT&&BOOKHIT[q.id],l=libs.find(x=>x.id===q.id);if(BOOKHIT?!r:!l)return;const nm=(l||q).name.replace('부천시립','').replace('도서관','');
   const c=!BOOKHIT&&/상동|수주|별빛마루/.test(nm),bk=r?`<span class="bk">${r.ok?`📗 지금 ${r.ok}권`:`📕 대출 중${r.due?' · '+(+r.due.slice(5,7))+'/'+(+r.due.slice(8,10))+' 반납 예정':''}`}</span>`:'';
   L.marker(un(q.px,q.py),{icon:L.divIcon({html:`<span class="lbl ${c?'c':''} ${r?(r.ok?'bko':'bkc'):''}">${esc(nm)}${bk}</span>`,iconSize:[0,0]}),keyboard:true,title:(l||q).name,zIndexOffset:r&&r.ok?500:0}).on('click',()=>{if(l){setTab('lib');pick(l)}else if(window.AskUI)window.AskUI.open('book')}).addTo(ML)});
  (m.nb||[]).forEach(q=>L.marker(un(q.px,q.py),{icon:L.divIcon({html:`<span class="nbl">${esc(q.name)}</span>`,iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(ML));ML.addTo(M)}
@@ -165,14 +138,11 @@ $('#dir').addEventListener('click',e=>{const b=e.target.closest('button');if(b)l
 function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));document.body.classList.toggle('map',t==='map');
  if(t==='map'){if(!M)loadDir(az,cur&&cur.name);else{M.invalidateSize();}}}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
-fetch('./data.json').then(r=>r.json()).then(d=>{D=d;
- if(!d.libs.some(l=>l.name.includes('소사도서관')))d.libs.push(planned);
- if(M)drawMarks();
- $('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l===planned||l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l===planned?l.name:l.name.replace('도서관',''))}</button>`).join('');
+fetch('./data.json').then(r=>r.json()).then(d=>{D=d;$('#chips').innerHTML=d.libs.map(l=>`<button type="button" role="tab" data-id="${l.id}" class="${l.imgs.day.length?'':'wait'}" aria-pressed="false">${esc(l.name.replace('도서관',''))}</button>`).join('');
  $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(d.libs.find(l=>l.id===b.dataset.id))});
  pick(d.libs.find(l=>/상동/.test(l.name))||d.libs[0])});
 // 장면이 있는 시립도서관은 장면으로, 작은도서관 등은 미리 그린 지도에서 그 자리로(휴대폰에서 무거운 3D로 보내지 않음)
 window.__askGo=async id=>{const l=D&&D.libs.find(x=>x.id===id);if(l){if(document.body.classList.contains('map'))setTab('lib');pick(l);scrollTo(0,0);return}
  setTab('map');if(!M)await loadDir(az);const m=MM[az],q=m&&m.libs.find(x=>x.id===id);if(!q){location.href='../?3d#lib='+encodeURIComponent(id);return}M.invalidateSize();M.setView(M.unproject([q.px,q.py],m.zmax),m.zmax,{animate:false})};
-</script><script src="../music.js?v=f92a786-1797860435" data-base="../" data-host="header h1" data-style="margin-left:8px" defer></script>
+</script><script src="../music.js?v=2adfcb4-1797897919" data-base="../" data-host="header h1" data-style="margin-left:8px" defer></script>
 </body></html>
