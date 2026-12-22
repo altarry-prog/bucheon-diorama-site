@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf6ec">
+<title>책으로 연결되는 도시 · 부천 도서관 음악실</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:0 20px calc(32px + env(safe-area-inset-bottom));max-width:680px;background:#faf6ec;color:#183934;font:15px/1.5 system-ui,sans-serif;letter-spacing:-.035em;word-break:keep-all}
+header,footer,.row,.bar,.ctrl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:22px 0 16px;font-size:14px;font-weight:700}a{color:inherit;text-underline-offset:4px}
+button,input{cursor:pointer;touch-action:manipulation;color:inherit;font:inherit;border:none;background:none;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid #dc703c}button{min-height:44px}
+.hero{position:relative;overflow:hidden;background:#104e49;color:#fff7e4;border-radius:20px;padding:24px 20px;isolation:isolate}
+.art{position:absolute;right:-12px;bottom:-7px;width:48%;max-width:220px;z-index:-1}
+small,.num,time{font:12px ui-monospace,monospace;letter-spacing:.05em}
+.hero small{color:#ffdb98;font-weight:bold;letter-spacing:.16em}
+h1{font-size:clamp(25px,7.2vw,38px);line-height:1.23;letter-spacing:-.06em;margin:16px 0}
+.hero p{margin:0;font-size:13px;color:#d0ece2}
+.player{position:sticky;top:0;background:#faf6ec;padding:17px 0 9px;z-index:1;border-bottom:1px solid #c9cbbf}
+#now{font-size:19px;line-height:1.3;margin:0}#count{white-space:nowrap}
+input{display:block;width:100%;height:26px;margin:0;accent-color:#12645a}
+.ctrl{justify-content:center;gap:22px}.ctrl button{width:48px;display:grid;place-items:center}
+.ctrl svg,.row svg{width:22px;height:22px;fill:currentColor}
+#play{border-radius:50%;width:54px;height:54px;background:#153f38;color:white}
+#status{margin:0;color:#92411d}.bar time{color:#46645d}
+.row{width:100%;border-bottom:1px solid #dfded3;padding:12px 4px;min-height:62px;text-align:left;line-height:1.35}
+.row b{flex:1;font-size:16px}.row em{display:block;color:#536861;font:12px system-ui,sans-serif;margin-top:3px}
+.row[aria-current=true]{color:#086358;background:#e5eee4}.num{width:24px;text-align:center}
+.row svg{width:16px;height:16px}.row time{font-size:13px}footer{margin-top:24px;font-size:12px;color:#50645d;flex-wrap:wrap}
+@media(max-width:360px){body{padding-inline:12px}.art{width:44%}.hero{padding:19px 16px}.row b{font-size:15px}}
+@media(max-height:470px){.player{position:static}}
+</style>
+<header>부천 도서관 음악실<a href="../">디오라마로 ↗</a></header>
+<main>
+<div class="hero">
+<svg class="art" viewBox="0 0 220 203" aria-hidden="true">
+<circle cx="127" cy="99" r="90" fill="#ffb366"/>
+<path d="M34 106Q121 76 220 128V197H35" fill="#478f7a"/>
+<g fill="#153732"><path d="M70 130V84h14V72h6v12h9v46m23 0V61h20v69m5 0V85h32v45m8 0V43h12v87"/>
+<circle cx="121" cy="132" r="68"/></g>
+<g stroke="#467069" fill="none"><circle cx="121" cy="132" r="61"/><circle cx="121" cy="132" r="54"/><circle cx="121" cy="132" r="47"/><circle cx="121" cy="132" r="40"/></g>
+<circle cx="121" cy="132" r="26" fill="#ef6b47"/><circle cx="121" cy="132" r="5" fill="#fff4d4"/>
+<path d="M5 146Q58 146 107 176Q168 142 220 152V203H5" fill="#ff8560"/>
+<path d="M14 136Q63 132 107 170Q161 131 215 139L209 180Q148 177 107 197Q63 174 17 179" fill="#fff1c9"/>
+<path d="M27 148Q67 149 106 180Q144 153 202 150M26 160Q66 159 106 187Q160 157 202 162M107 170V197" fill="none" stroke="#cc9c6c" stroke-width="2"/>
+<path fill="#fff5d7" d="M28 32l3 11 11 3-11 3-3 11-3-11-11-3 11-3ZM55 4l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z"/>
+</svg>
+<small>BUCHEON · VOL. 01</small>
+<h1>책으로<br>연결되는 도시</h1>
+<p>10곡 · 30분 03초</p></div>
+<div class="player">
+<div class="bar"><h2 id="now" aria-live="polite"></h2><small id="count"></small></div>
+<input type="range" aria-label="재생 위치" min="0" max="100" value="0">
+<div class="bar"><time id="elapsed">0:00</time>
+<div class="ctrl"><button id="prev" aria-label="이전 곡"></button><button id="play"></button><button id="next" aria-label="다음 곡"></button></div><time id="duration"></time></div>
+<p role="status" id="status"></p></div>
+<nav aria-label="수록곡"></nav><audio preload="none"></audio></main>
+<footer>AI 음악 · Suno로 제작한 비공식 창작 앨범<a href="qr.png">공유용 QR 코드</a></footer>
+<script>
+const tracks=[["책으로 연결되는 도시","부천 도서관 테마 · 북부 · 오정",166],["오늘도 상동에서","상동",186],["별빛을 빌려줄게","별빛마루",183],["시가 되는 오후","수주",236],["도서관이 잠든 밤","원미 · 한울빛",160],["한 장 더","송내",122],["작은 도시의 하루","도당 · 역곡",178],["내일의 나에게","꿈빛 · 역곡밝은",198],["책 속으로 풍덩","동화 · 책마루",156],["우리 동네에 가을이 오면","꿈여울 · 심곡",217]];
+const $=q=>document.querySelector(q), a=$('audio'), seek=$('input'), num=n=>String(n).padStart(2,'0'), fmt=t=>Math.floor(t/60)+':'+num(Math.floor(t%60));
+const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+const play=icon('M6 3v18l15-9z'),pause=icon('M5 4h5v16H5zM14 4h5v16h-5z');
+let i=0,request=0;
+$('#prev').innerHTML=icon('M4 4h3v16H4zM20 4v16L8 12z');
+$('#next').innerHTML=icon('M17 4h3v16h-3zM4 4v16l12-8z');
+const rows=tracks.map(([name,info,t],j)=>{
+ const b=document.createElement('button');b.className='row';
+ b.innerHTML='<span class="num">'+num(j+1)+'</span><b>'+name+'<em>'+info+'</em></b><time>'+fmt(t)+'</time><span></span>';
+ b.onclick=()=>j===i?toggle():start(j);$('nav').append(b);return b;
+});
+function render(){
+ const active=!a.paused&&!a.ended;
+ $('#now').textContent=tracks[i][0];$('#count').textContent=num(i+1)+' / 10';
+ $('#duration').textContent=fmt(tracks[i][2]);$('#play').innerHTML=active?pause:play;
+ $('#play').setAttribute('aria-label',active?'일시정지':'재생');
+ rows.forEach((b,j)=>{b.setAttribute('aria-current',String(j===i));b.lastChild.innerHTML=j===i&&active?pause:play;
+ b.setAttribute('aria-label',tracks[j][0]+(j===i&&active?' 일시정지':' 재생'))});
+}
+function start(j){
+ const id=++request;$('#status').textContent='';
+ if(i!==j||!a.src||a.error){i=j;a.src='../audio/lib-'+num(i+1)+'.mp3';seek.value=0;$('#elapsed').textContent='0:00'}
+ a.play().catch(()=>{if(id===request){$('#status').textContent='재생할 수 없어요. 다시 눌러 주세요.';render()}});render();
+}
+function toggle(){if(a.paused)start(i);else{request++;a.pause()}}
+$('#play').onclick=toggle;$('#prev').onclick=()=>start((i+9)%10);$('#next').onclick=()=>start((i+1)%10);
+a.onplay=a.onpause=render;a.onended=()=>i<9?start(i+1):render();
+a.ontimeupdate=()=>{seek.value=a.duration?100*a.currentTime/a.duration:0;$('#elapsed').textContent=fmt(a.currentTime)};
+seek.oninput=()=>{if(a.duration)a.currentTime=seek.value*a.duration/100};
+render();
+</script></html>

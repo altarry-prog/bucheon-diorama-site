@@ -178,7 +178,7 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
  <p class="lead">부천 도서관 97곳을 미니어처 도시에 세웠습니다. 무엇을 찾으세요?</p>
  <div class="askBtns" data-ask-buttons><button type="button" data-ask="open"><i aria-hidden="true">🕘</i><div>가까운 도서관, 오늘 몇 시까지?<span>정기 휴관·운영시간 기준 · 휴관 공지 연결</span></div></button></div>
  <button type="button" class="go" id="introGo">3D 디오라마 둘러보기</button>
- <p class="fine">자료: 국가도서관통계, 공공데이터포털 전국도서관표준데이터, 부천시립도서관 누리집, 브이월드(국토교통부), Overture Maps·OpenStreetMap(ODbL), 날씨 Open-Meteo(CC BY 4.0), 도로 소통 국가교통정보센터. 실제 자료와 연출의 구분과 전체 출처는 오른쪽 위 "설정"에 있습니다. 비공식 개인 제작물이며 부천시·부천시립도서관의 공식 서비스가 아닙니다.</p>
+ <a style="display:block;text-align:center;padding:12px;color:#12645a;font-size:14px;font-weight:700" href="music/">♫ 부천 도서관 음악실 · 10곡 듣기</a><p class="fine">자료: 국가도서관통계, 공공데이터포털 전국도서관표준데이터, 부천시립도서관 누리집, 브이월드(국토교통부), Overture Maps·OpenStreetMap(ODbL), 날씨 Open-Meteo(CC BY 4.0), 도로 소통 국가교통정보센터. 실제 자료와 연출의 구분과 전체 출처는 오른쪽 위 "설정"에 있습니다. 비공식 개인 제작물이며 부천시·부천시립도서관의 공식 서비스가 아닙니다.</p>
 </div></div>
 <div id="app">
  <div id="stage">
@@ -2243,7 +2243,7 @@ cv.addEventListener('pointerup',e=>{nPtr=Math.max(0,nPtr-1);if(!down||wasMulti||
 const DAYS={Sunday:'일',Monday:'월',Tuesday:'화',Wednesday:'수',Thursday:'목',Friday:'금',Saturday:'토'};
 let exploded=null,floorObjs=[];
 const SUMK=['운영시간','쉬는 날','주소','종류'];let openDet=false;
-function show(l,quiet){const c=$('#card');c.style.display='block';sel=l;const td0=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),nx=(l.programs||[]).filter(q=>!/종료|마감/.test(q.status||'')&&!(q.end&&q.end<td0)).sort((a,b)=>(a.start||'').localeCompare(b.start||''))[0];
+function show(l,quiet){if(!quiet){window.dioMusicChoice=l;window.selectLibraryMusic?.(l,true);}const c=$('#card');c.style.display='block';sel=l;const td0=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),nx=(l.programs||[]).filter(q=>!/종료|마감/.test(q.status||'')&&!(q.end&&q.end<td0)).sort((a,b)=>(a.start||'').localeCompare(b.start||''))[0];
  pins.forEach(p=>{const on=p.userData.lib===l;p.userData.parts.forEach(m=>m.material=on?mats.sel:p.userData.mat)});
  if(l===sosaPlanLib){
   c.innerHTML=`<h3>${esc(l.name)}</h3><button type="button" class="x" aria-label="닫기" id="cardX">×</button>
@@ -2667,6 +2667,6 @@ if(/[?&]game/.test(location.search)){const w=setInterval(()=>{if(lastCity&&!docu
 (()=>{const b=document.getElementById('zfs'),d=document.documentElement;if(!d.requestFullscreen||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches){b.remove()}else b.onclick=()=>document.fullscreenElement?document.exitFullscreen():d.requestFullscreen().catch(()=>{});
  if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'&&!/\/test\//.test(location.pathname))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script>
-<script src="music.js?v=170e39c-1797904423" data-host="header h1" data-style="margin-left:8px" defer></script>
+<script src="music.js?v=lib20261222a" data-host="header h1" data-style="margin-left:8px" defer></script>
 </body>
 </html>
