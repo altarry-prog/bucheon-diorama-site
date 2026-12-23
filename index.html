@@ -297,11 +297,13 @@ function guardOrbitTouches(surface){
   const t=e.touches;
   return t.length===2&&t[0].pageX===t[1].pageX&&t[0].pageY===t[1].pageY
  };
- let ids=[],resume=null;
+ const horizontal=()=>innerWidth>innerHeight;
+ let ids=[],resume=null,landscape;
  const same=(e,keys)=>keys.length===e.targetTouches.length&&
   keys.every(id=>{for(let i=0;i<keys.length;i++)if(e.targetTouches[i].identifier===id)return true;return false});
  const start=e=>{
   resume=null;
+  landscape=horizontal();
   ids=Array.from(e.targetTouches,t=>t.identifier);
   // 정보창을 먼저 누른 경우에도 지도·실내에서 시작한 손가락만 기억한다.
   if(ids.length!==e.touches.length){resume=[];e.stopImmediatePropagation();return}
@@ -314,6 +316,8 @@ function guardOrbitTouches(surface){
   if(e.touches.length!==ids.length){resume=[];e.stopImmediatePropagation();return}
   // 두 점이 겹치면 다음 유효한 위치에서 기준을 다시 잡아 확대 비율이 튀지 않게 한다.
   if(collapsed(e)){resume=[];e.stopImmediatePropagation();return}
+  // 화면이 돌아가도 터치가 취소되지 않은 경우 이전 좌표를 이동·회전량으로 쓰지 않는다.
+  if(landscape!==horizontal())resume=[];
   if(resume){
    const saved=resume,points=saved.length?saved:Array.from(e.targetTouches);
    const event=new Event('touchstart',{cancelable:true});
