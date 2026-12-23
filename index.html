@@ -305,6 +305,9 @@ function guardOrbitTouches(surface){
  const start=e=>{
   resume=null;
   landscape=horizontal();
+  // 지도에서 한 손으로 끌다가 두 손가락으로 바꿀 때만 남은 이동 관성을 지운다.
+  if(surface===cv&&ids.length===1&&e.targetTouches.length===2&&e.touches.length===2&&
+     Array.from(e.targetTouches).some(t=>t.identifier===ids[0]))clearOrbitInertia();
   ids=Array.from(e.targetTouches,t=>t.identifier);
   // 정보창을 먼저 누른 경우에도 지도·실내에서 시작한 손가락만 기억한다.
   if(ids.length!==e.touches.length){resume=[];e.stopImmediatePropagation();return}
