@@ -1702,13 +1702,8 @@ function stopCameraMotion(){
 }
 function showHint(){if(localStorage.getItem('dioHint'))return;const h=$('#hint');h.innerHTML=mobile?'한 손가락으로 끌면 지도 이동<br>두 손가락으로 벌리면 확대, 비틀면 회전':'왼쪽 버튼으로 끌면 지도 이동<br>오른쪽 버튼으로 끌면 회전, 휠로 확대';h.hidden=false;const off=()=>{h.style.opacity=0;setTimeout(()=>h.hidden=true,500);localStorage.setItem('dioHint','1');removeEventListener('pointerdown',off,true)};setTimeout(()=>addEventListener('pointerdown',off,true),300);setTimeout(off,7000)}
 function tour(quiet){if(!quiet)showHint();if(!views._tour)return;go('_tour');tourTimer=setTimeout(()=>{O.autoRotate=true;O.autoRotateSpeed=.35},1600);const stop=e=>{if(e&&e.target&&e.target.closest&&e.target.closest('#intro'))return;O.autoRotate=false;['pointerdown','wheel','keydown'].forEach(e=>removeEventListener(e,stop,true))};['pointerdown','wheel','keydown'].forEach(e=>addEventListener(e,stop,true))}
-function go(k,instant){const v=views[k];if(!v)return;stopCameraMotion();const t=new THREE.Vector3(...v.t);t.y+=hz(t.x,t.z)*terrE(v.d);const pol=v.a,dir=new THREE.Vector3(Math.sin(pol)*.3,Math.cos(pol),Math.sin(pol)).normalize();
- if(v.plan){O.autoRotate=false;dir.set(1,v.section?1.04:.84,.45).normalize()}
- // 휴대폰 세로 화면은 아래 정보 창이 화면 절반을 덮는다 → 도서관이 창 위(화면 위쪽)에 보이게 보는 곳을 카메라 쪽으로 당김(2026-12-19)
- if(mobile&&k==='_f'&&innerHeight>innerWidth){const hv=new THREE.Vector3(dir.x,0,dir.z).normalize();t.addScaledVector(hv,v.d*(v.plan ? (v.section ? -.065 : .085) : (window.__fShift??.3)))}
- const p=t.clone().add(dir.multiplyScalar(v.d*Math.max(1,(v.plan ? .55 : 1.1)/C.aspect)));
- document.querySelectorAll('#btns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
- // 지도를 끈 직후 장소를 고르면 r128에 남은 이동·회전 관성이 새 목적지까지 밀어낸다.
+function clearOrbitInertia(){
+ // 지도를 끈 직후 장소를 고르거나 확대·축소하면 r128에 남은 이동·회전 관성이 새 목적지까지 밀어낸다.
  // 한 번에 관성을 소진하고 화면에 보이던 시점에서 출발한다.
  if(O.enableDamping){
   const pos=C.position.clone(),target=O.target.clone(),q=C.quaternion.clone();
@@ -1718,6 +1713,14 @@ function go(k,instant){const v=views[k];if(!v)return;stopCameraMotion();const t=
    C.updateMatrixWorld()
   }
  }
+}
+function go(k,instant){const v=views[k];if(!v)return;stopCameraMotion();const t=new THREE.Vector3(...v.t);t.y+=hz(t.x,t.z)*terrE(v.d);const pol=v.a,dir=new THREE.Vector3(Math.sin(pol)*.3,Math.cos(pol),Math.sin(pol)).normalize();
+ if(v.plan){O.autoRotate=false;dir.set(1,v.section?1.04:.84,.45).normalize()}
+ // 휴대폰 세로 화면은 아래 정보 창이 화면 절반을 덮는다 → 도서관이 창 위(화면 위쪽)에 보이게 보는 곳을 카메라 쪽으로 당김(2026-12-19)
+ if(mobile&&k==='_f'&&innerHeight>innerWidth){const hv=new THREE.Vector3(dir.x,0,dir.z).normalize();t.addScaledVector(hv,v.d*(v.plan ? (v.section ? -.065 : .085) : (window.__fShift??.3)))}
+ const p=t.clone().add(dir.multiplyScalar(v.d*Math.max(1,(v.plan ? .55 : 1.1)/C.aspect)));
+ document.querySelectorAll('#btns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+ clearOrbitInertia();
  if(instant||matchMedia('(prefers-reduced-motion:reduce)').matches){C.position.copy(p);O.target.copy(t);return}
  anim={p0:C.position.clone(),t0:O.target.clone(),p,t,s:performance.now()}}
 // 2026-12-19 사용자: 아래 전체·구 단추는 뺌(전체 보기는 오른쪽 '전체'), 게임·범례는 작은 단추로
@@ -2036,7 +2039,7 @@ O.zoomSpeed=1.2;O.rotateSpeed=.6;O.panSpeed=.9;
 const ZP=new THREE.Plane(new THREE.Vector3(0,1,0),0),ZR=new THREE.Raycaster(),ZV=new THREE.Vector3();
 function zoomAt(f,cx,cy){const r=cv.getBoundingClientRect(),nx=cx==null?0:(cx-r.left)/r.width*2-1,ny=cy==null?0:-(cy-r.top)/r.height*2+1;ZR.setFromCamera({x:nx,y:ny},C);ZP.constant=-O.target.y;
  const g=ZR.ray.intersectPlane(ZP,ZV)?ZV.clone():O.target.clone(),base=zoomGoal||{p:C.position.clone(),t:O.target.clone()},d=base.p.distanceTo(base.t),nd=Math.min(O.maxDistance,Math.max(O.minDistance,d*f)),k=nd/d;
- stopCameraMotion();zoomGoal={p:g.clone().add(base.p.clone().sub(g).multiplyScalar(k)),t:g.clone().add(base.t.clone().sub(g).multiplyScalar(k))};zoomGoal.t.y=O.target.y}
+ stopCameraMotion();clearOrbitInertia();zoomGoal={p:g.clone().add(base.p.clone().sub(g).multiplyScalar(k)),t:g.clone().add(base.t.clone().sub(g).multiplyScalar(k))};zoomGoal.t.y=O.target.y}
 cv.addEventListener('wheel',e=>{e.preventDefault();e.stopImmediatePropagation();const dy=e.deltaMode===1?e.deltaY*33:e.deltaY;zoomAt(Math.exp(Math.max(-400,Math.min(400,dy))*.0016),e.clientX,e.clientY)},{capture:true,passive:false});
 $('#zin').onclick=()=>zoomAt(.55);$('#zout').onclick=()=>zoomAt(1.8);
 const cardZoom=new ResizeObserver(([entry])=>{
