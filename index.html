@@ -297,11 +297,13 @@ function guardOrbitTouches(surface){
   const t=e.touches;
   return t.length===2&&t[0].pageX===t[1].pageX&&t[0].pageY===t[1].pageY
  };
- let ids=[],resume=null;
+ const horizontal=()=>innerWidth>innerHeight;
+ let ids=[],resume=null,landscape;
  const same=(e,keys)=>keys.length===e.targetTouches.length&&
   keys.every(id=>{for(let i=0;i<keys.length;i++)if(e.targetTouches[i].identifier===id)return true;return false});
  const start=e=>{
   resume=null;
+  landscape=horizontal();
   ids=Array.from(e.targetTouches,t=>t.identifier);
   // 정보창을 먼저 누른 경우에도 지도·실내에서 시작한 손가락만 기억한다.
   if(ids.length!==e.touches.length){resume=[];e.stopImmediatePropagation();return}
@@ -314,6 +316,8 @@ function guardOrbitTouches(surface){
   if(e.touches.length!==ids.length){resume=[];e.stopImmediatePropagation();return}
   // 두 점이 겹치면 다음 유효한 위치에서 기준을 다시 잡아 확대 비율이 튀지 않게 한다.
   if(collapsed(e)){resume=[];e.stopImmediatePropagation();return}
+  // 화면이 돌아가도 터치가 취소되지 않은 경우 이전 좌표를 이동·회전량으로 쓰지 않는다.
+  if(landscape!==horizontal())resume=[];
   if(resume){
    const saved=resume,points=saved.length?saved:Array.from(e.targetTouches);
    const event=new Event('touchstart',{cancelable:true});
@@ -1708,6 +1712,16 @@ function go(k,instant){const v=views[k];if(!v)return;stopCameraMotion();const t=
  if(mobile&&k==='_f'&&innerHeight>innerWidth){const hv=new THREE.Vector3(dir.x,0,dir.z).normalize();t.addScaledVector(hv,v.d*(v.plan ? (v.section ? -.065 : .085) : (window.__fShift??.3)))}
  const p=t.clone().add(dir.multiplyScalar(v.d*Math.max(1,(v.plan ? .55 : 1.1)/C.aspect)));
  document.querySelectorAll('#btns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+ // 지도를 끈 직후 장소를 고르면 r128에 남은 이동·회전 관성이 새 목적지까지 밀어낸다.
+ // 한 번에 관성을 소진하고 화면에 보이던 시점에서 출발한다.
+ if(O.enableDamping){
+  const pos=C.position.clone(),target=O.target.clone(),q=C.quaternion.clone();
+  O.enableDamping=false;
+  try{O.update()}finally{
+   O.enableDamping=true;C.position.copy(pos);O.target.copy(target);C.quaternion.copy(q);
+   C.updateMatrixWorld()
+  }
+ }
  if(instant||matchMedia('(prefers-reduced-motion:reduce)').matches){C.position.copy(p);O.target.copy(t);return}
  anim={p0:C.position.clone(),t0:O.target.clone(),p,t,s:performance.now()}}
 // 2026-12-19 사용자: 아래 전체·구 단추는 뺌(전체 보기는 오른쪽 '전체'), 게임·범례는 작은 단추로
