@@ -1,4 +1,4 @@
-// 선택한 도서관의 곡을 복사골 책갈피 다음에 재생한다. 처음 화면을 그릴 때는 소리를 내지 않는다.
+// 선택한 도서관의 곡을 복사골 책갈피 다음에 재생한다. ♪ 단추를 누를 때만 소리를 낸다.
 (function () {
   var s = document.currentScript, base = s.getAttribute('data-base') || '', host = s.getAttribute('data-host'), css = s.getAttribute('data-style');
   var titles = ["복사골 책갈피","책으로 연결되는 도시","오늘도 상동에서","별빛을 빌려줄게","시가 되는 오후","도서관이 잠든 밤","한 장 더","작은 도시의 하루","내일의 나에게","책 속으로 풍덩","우리 동네에 가을이 오면"];
@@ -14,7 +14,7 @@
       if (on && !document.hidden) play(next);
       else { i = next; if (a) a.removeAttribute('src'); }
     }
-    if (user && !document.hidden && !on && mem() !== 'off') play(i);
+    // 도서관을 골라도 저절로 틀지 않는다(2026-12-26 사용자). ♪ 단추를 누를 때만 재생
     set(on);
   }
   window.selectLibraryMusic = select;
