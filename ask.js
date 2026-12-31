@@ -76,6 +76,7 @@
 #askSheet .ak-bk{display:flex;gap:10px;align-items:flex-start;margin:10px 0}#askSheet .ak-bk img{width:54px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25);flex:none}
 #askSheet .ak-map{width:100%;margin:6px 0 10px;border:0;background:#0f1d26;color:#fff;border-radius:12px;min-height:46px;font:inherit;font-weight:700;cursor:pointer}
 #askSheet :focus-visible{outline:3px solid #ff2e7e;outline-offset:2px}
+#askSheet #akBody:focus{outline:none}
 #askScrim{position:fixed;inset:0;z-index:39;background:rgba(15,29,38,.28);display:none}#askScrim.on{display:block}
 @media(prefers-reduced-motion:reduce){#askSheet{transition:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -239,12 +240,24 @@
   }
   const foot = () => `<p class="ak-foot"><a href="${BASE}list/">지도 없이 목록으로만 보기</a></p><p class="ak-foot">운영시간은 누리집 ${esc(D.asof.hours || '')} 기준이고, 정기 휴관(매주 쉬는 날)과 법정 공휴일만 계산했어요. 임시 휴관은 사람이 공지 원문을 확인한 것만 표시해요(${esc(D.asof.closures || '')} 확인). 공지는 제목만 이어 드리니 날짜는 원문에서 확인해 주세요. 가기 전에 <a href="https://www.bcl.go.kr" target="_blank" rel="noopener">부천시립도서관 누리집</a>에서 한 번 더 확인해 주세요. 틀린 곳이 보이면 누리집 문의로 알려 주세요.<br>내 위치는 이 화면에서 거리 계산에만 쓰고 어디에도 보내거나 저장하지 않아요.</p>`;
 
+  // 내용을 다시 그려도 창 안의 초점을 잃지 않게: 그리기 전 자리를 기억했다가 같은 것(없으면 본문)에 돌려준다
+  function keepFocus(bd) {
+    const el = document.activeElement; if (!el || el === bd || !bd.contains(el)) return () => { };
+    const q = el.id ? '#' + el.id : el.name ? `[name="${el.name}"]` : el.type === 'submit' ? '[type=submit]' : null;
+    const at = ['data-bkg', 'data-lib', 'data-where', 'href'].find(k => el.hasAttribute(k)), v = at && el.getAttribute(at);
+    const s = el.name === 'q' ? [el.selectionStart, el.selectionEnd] : null;
+    return () => {
+      const n = q ? bd.querySelector(q) : at ? [...bd.querySelectorAll(`[${at}]`)].find(x => x.getAttribute(at) === v) : null;
+      (n || bd).focus({ preventScroll: true }); if (n && s) n.setSelectionRange(...s);
+    };
+  }
   function render() {
-    const bd = sheet.querySelector('#akBody');
+    const bd = sheet.querySelector('#akBody'), refocus = keepFocus(bd);
     if (view === 'near') bd.innerHTML = rNear(); else if (view === 'open') bd.innerHTML = rOpen(); else if (view === 'prog') bd.innerHTML = rProg(); else bd.innerHTML = rBook();
-    const f = bd.querySelector('form'); if (f) f.q.oninput = () => { draft = f.q.value; }; if (f) f.onsubmit = e => { e.preventDefault(); const q = f.q.value.trim(); if (!q) { f.q.focus(); return; } bookSearch(q); };
+    const f = bd.querySelector('form'); if (f) f.q.oninput = () => { draft = f.q.value; }; if (f) f.onsubmit = e => { e.preventDefault(); const q = f.q.value.trim(); if (!q) { f.q.focus(); return; } bd.focus({ preventScroll: true }); bookSearch(q); }; // 찾기 뒤 초점은 결과 본문으로(휴대폰 자판이 결과를 가리지 않게)
     bd.querySelectorAll('[data-bkg]').forEach(b => b.onclick = () => { BK.sel = +b.dataset.bkg; markMap(); render(); });
     const all = bd.querySelector('[data-bkmap]'); if (all) all.onclick = () => { close(); const f = window.__askBookFit; if (f) f(); };
+    refocus();
   }
   // 그 관의 최근 휴관·휴실 공지: 제목 그대로 원문 연결 + 처음 본 날
   const nLink = n => `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="ak-sm" style="display:inline">(${esc(md(n.seen))} 올라옴)</span>`;

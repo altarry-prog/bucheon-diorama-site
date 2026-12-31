@@ -104,7 +104,20 @@ function soon(l){
 function km(a,b){var R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.pow(Math.sin(dl/2),2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.pow(Math.sin(dg/2),2);return 2*R*Math.asin(Math.sqrt(x))}
 function kmTxt(k){return k<1?Math.round(k*100)*10+' m':k.toFixed(1)+' km'}
 
-var kind='p',here=null,hereName='';
+var kind='p',here=null,hereName='',drawn='';
+// 1분마다 다시 그려도 읽던 자리를 잃지 않게: 바뀐 것이 없으면 그대로 두고, 바뀌면 같은 관의 같은 링크에 초점을 돌려준다
+function draw(h){
+  if(h===drawn)return;drawn=h;
+  var box=document.getElementById('list'),el=document.activeElement,on=el&&el!==box&&box.contains(el),id,href,top;
+  if(on){id=el.closest('article').getAttribute('aria-labelledby');href=el.getAttribute('href');top=el.getBoundingClientRect().top}
+  box.innerHTML=h;
+  if(!on)return;
+  var hd=document.getElementById(id);if(!hd)return;
+  var as=hd.parentNode.querySelectorAll('a'),n=as[as.length-1];
+  for(var i=0;i<as.length;i++)if(as[i].getAttribute('href')===href){n=as[i];break}
+  n.focus({preventScroll:true});
+  if(top>=0&&top<innerHeight)scrollBy(0,n.getBoundingClientRect().top-top);
+}
 function render(say){
   var t=kst(),L=D.libs.filter(function(l){return l.k===kind});
   L.forEach(function(l){l._d=here?km(here,[l.la,l.lo]):null});
@@ -125,7 +138,7 @@ function render(say){
     h+='<div class="acts"><a href="../?3d#lib='+encodeURIComponent(l.id)+'" aria-label="'+esc(l.n)+' 지도로 보기">지도로 보기</a></div>';
     h+='</article></li>';
   });
-  document.getElementById('list').innerHTML=h||'<li>보여 줄 도서관이 없어요.</li>';
+  draw(h||'<li>보여 줄 도서관이 없어요.</li>');
   var now=t.ymd.slice(0,4)+'년 '+md(t.ymd)+'('+DAY[t.dow]+') '+hhmm(t.h);
   var tx=now+' 기준 · '+(kind==='p'?'시립도서관':'작은도서관')+' '+L.length+'곳'+(here?' · '+hereName+'에서 가까운 순':' · 지금 연 곳부터');document.getElementById('msg').textContent=tx;if(say)document.getElementById('say').textContent=tx;
 }
