@@ -159,6 +159,36 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
 #roomStage{grid-column:1;grid-row:1/5}#inside .roomBar,#roomLevels,#roomTools,#roomText{grid-column:2;padding:4px}
 #inside button,#roomLevels button,#roomTools button{min-width:34px;padding:0 8px;min-height:36px}#roomText{overflow:auto;grid-row:3}#roomTools{grid-row:4}}
 #softTip{position:fixed;z-index:60;left:50%;top:14px;transform:translateX(-50%);width:min(430px,calc(100vw - 28px));box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#fff;color:#132230;box-shadow:0 6px 24px rgba(10,20,40,.28);font-size:15px;line-height:1.5}@media(min-width:900px){#softTip{left:auto;right:130px;transform:none}}#softTip p{margin:4px 0 10px}#softTip a,#softTip button{display:inline-block;box-sizing:border-box;min-height:44px;padding:10px 14px;margin:0 8px 6px 0;border-radius:10px;border:1px solid #1f5fbf;font:inherit;line-height:22px;cursor:pointer;text-decoration:none}#softTip a{background:#1f5fbf;color:#fff}#softTip button{background:#fff;color:#1f5fbf}
+/* 휴대폰 첫 화면과 지도 상단 */
+@media(max-width:600px),(max-height:520px) and (pointer:coarse){
+ #intro{padding:8px 12px max(10px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #intro .box{max-height:100%;overflow:auto;overscroll-behavior:contain;padding:12px 12px 4px;border-radius:18px;background:rgba(255,255,255,.96)}
+ #intro h2,#intro .lead{display:none}
+ #intro .askBtns{grid-template-columns:1.32fr 1fr 1fr;gap:6px;margin:0 0 10px}
+ #intro .askBtns button{min-height:46px;justify-content:center;text-align:center;padding:4px 2px;font-size:14px;border-radius:12px;background:#edf5f3}
+ #intro .askBtns button:only-child{grid-column:1/-1}
+ #intro .askBtns i,#intro .askBtns span{display:none}
+ #intro .go{width:100%;min-height:46px;padding:4px 8px;font-size:16px}
+ #intro .infoLinks{display:flex;align-items:baseline;justify-content:space-around;flex-wrap:wrap}
+ #intro .infoLinks a,#intro summary{padding:12px 2px!important;font-size:13px!important;cursor:pointer}
+ #intro details[open]{flex-basis:100%}
+ #intro .fine{margin:0 0 10px;font-size:13px}
+}
+@media(max-width:600px){
+ #stage header{left:8px;top:8px;width:calc(100% - 16px);max-width:none!important;padding:6px 8px 8px;background:rgba(255,255,255,.94)}
+ header h1{padding-right:42px;min-height:32px;display:flex;align-items:center;flex-wrap:wrap;font-size:17px}
+ #wxRow{flex-wrap:nowrap;gap:5px}
+ #wxRow #open:not([hidden]){flex:1 1 auto;text-align:center;line-height:1.45;padding:4px 2px;border-radius:10px}
+ #open[hidden],#open i{display:none}
+ #open .statusLine{display:flex;justify-content:center;gap:0 7px;flex-wrap:wrap}
+ #open .statusLine>span{white-space:nowrap}
+ #weatherFx{padding:3px 4px;flex:0 0 30%;min-height:46px;border-radius:12px;word-break:keep-all;overflow-wrap:anywhere}
+ #weatherFx small{font-size:12px}
+ body:not(:has(#intro)) #askDock.askBtns{display:grid;grid-template-columns:1.32fr 1fr 1fr;gap:5px;margin:6px 0 0}
+ #askDock.askBtns.mini button[data-ask]{padding:0 2px!important;justify-content:center;white-space:normal;min-height:40px!important}
+ #askDock.askBtns.mini button i,#askDock button[data-ask=near] div::after{display:none}
+ #askDock.askBtns.mini button[data-ask=near] div{display:block}
+}
 </style>
 <style>
 #sosaPlan{font-size:14px;line-height:1.6}
@@ -189,7 +219,8 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.se
  <p class="lead">부천 도서관 97곳을 미니어처 도시에 세웠습니다. 무엇을 찾으세요?</p>
  <div class="askBtns" data-ask-buttons><button type="button" data-ask="open"><i aria-hidden="true">🕘</i><div>가까운 도서관, 오늘 몇 시까지?<span>정기 휴관·운영시간 기준 · 휴관 공지 연결</span></div></button></div>
  <button type="button" class="go" id="introGo">3D 디오라마 둘러보기</button>
- <a style="display:block;text-align:center;padding:12px;color:#12645a;font-size:14px;font-weight:700" href="music/">♫ 부천 도서관 음악실 · 10곡 듣기</a><p class="fine">자료: 국가도서관통계, 공공데이터포털 전국도서관표준데이터, 부천시립도서관 누리집, 브이월드(국토교통부), Overture Maps·OpenStreetMap(ODbL), 날씨 Open-Meteo(CC BY 4.0), 도로 소통 국가교통정보센터. 실제 자료와 연출의 구분과 전체 출처는 오른쪽 위 "설정"에 있습니다. 비공식 개인 제작물이며 부천시·부천시립도서관의 공식 서비스가 아닙니다.</p>
+ <div class="infoLinks"><a style="display:block;text-align:center;padding:12px;color:#12645a;font-size:14px;font-weight:700" href="music/">♫ 부천 도서관 음악실 · 10곡 듣기</a><details open><summary>자료 출처</summary><p class="fine">자료: 국가도서관통계, 공공데이터포털 전국도서관표준데이터, 부천시립도서관 누리집, 브이월드(국토교통부), Overture Maps·OpenStreetMap(ODbL), 날씨 Open-Meteo(CC BY 4.0), 도로 소통 국가교통정보센터. 실제 자료와 연출의 구분과 전체 출처는 오른쪽 위 "설정"에 있습니다. 비공식 개인 제작물이며 부천시·부천시립도서관의 공식 서비스가 아닙니다.</p></details></div>
+ <script>if(matchMedia("(max-width:600px),(max-height:520px) and (pointer:coarse)").matches)document.querySelector("#intro details").open=false;</script>
 </div></div>
 <div id="app">
  <div id="stage">
@@ -1860,8 +1891,11 @@ let dow=nowKST().d;const DOWK='일월화수목금토';
 function offToday(l){if(!live)return null;const y=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);const c=(l.closures||[]).find(c=>c.from<=y&&y<=c.to);if(c)return (c.kind||'휴관')+(c.reason?'('+c.reason+')':'');const H=(DATA.holidays||{})[y];if(H&&dow!==0&&/공휴일/.test(l.closed||''))return '공휴일 휴관('+H+')';return null}
 function openNow(l){if(offToday(l))return false;const S=l.sched;if(S){if(S.off.includes(dow))return false;const r=(dow===0||dow===6)?S.we:S.wd;return hour>=r[0]&&hour<r[1]}if(l.open)return hour>=l.open[0]&&hour<l.open[1];return null}
 const LAY={names:true,bus:true,car:true,ppl:!mobile,tree:true,props:true,tflow:false};if(mobile){const c=document.querySelector('#side input[data-k=ppl]');if(c)c.checked=false}
+matchMedia("(max-width:600px)").addEventListener("change",()=>updateOpen());
 function updateOpen(){const today=nowKST();dow=today.d;let n=0,t=0;signs.forEach(m=>{const l=m.userData.lib,o=l.sched?openNow(l):null;if(l.sched){t++;if(o)n++}const k=o===true?'open':o===false?'closed':'base';if(m.userData.state!==k){m.userData.state=k;m.material.map=m.userData.tex[k];m.material.needsUpdate=true}});
- const e=$('#open');if(e&&t){e.hidden=false;const hh=Math.floor(hour)%24;const mm=Math.floor((hour-Math.floor(hour))*60);e.innerHTML=`<i${n?"":" style=\"background:#9aa5ad\""}></i>${today.m}월 ${today.day}일(${DOWK[dow]}) ${hh}:${String(mm).padStart(2,'0')}${tlText()?' · '+tlText():''}${subText()?' · '+subText():''} · <span style="white-space:nowrap">문 연 도서관 ${n}/${t}</span>`;e.title=`시립도서관 운영시간(누리집 ${signs.find(m=>m.userData.lib.sched).userData.lib.sched.asof} 기준, 공휴일 빼고)`+(TL.share&&live?`\n도로(국가교통정보센터 ${tlHM()}): 원활 ${Math.round(TL.share[0]*100)}% · 서행 ${Math.round(TL.share[1]*100)}% · 정체 ${Math.round(TL.share[2]*100)}%`:'')}}
+ const e=$('#open');if(e&&t){e.hidden=false;const hh=Math.floor(hour)%24;const mm=Math.floor((hour-Math.floor(hour))*60);e.innerHTML=matchMedia("(max-width:600px)").matches?
+ `<span class="statusLine"><span>${today.m}.${today.day}(${DOWK[dow]}) ${hh}:${String(mm).padStart(2,"0")}</span>${tlText()?"<span>"+tlText()+"</span>":""}</span><span class="statusLine">${subText()?"<span>"+subText()+"</span>":""}<span>개관 ${n}/${t}</span></span>`:
+ `<i${n?"":" style=\"background:#9aa5ad\""}></i>${today.m}월 ${today.day}일(${DOWK[dow]}) ${hh}:${String(mm).padStart(2,'0')}${tlText()?' · '+tlText():''}${subText()?' · '+subText():''} · <span style="white-space:nowrap">문 연 도서관 ${n}/${t}</span>`;e.title=`시립도서관 운영시간(누리집 ${signs.find(m=>m.userData.lib.sched).userData.lib.sched.asof} 기준, 공휴일 빼고)`+(TL.share&&live?`\n도로(국가교통정보센터 ${tlHM()}): 원활 ${Math.round(TL.share[0]*100)}% · 서행 ${Math.round(TL.share[1]*100)}% · 정체 ${Math.round(TL.share[2]*100)}%`:'')}}
 const signs=[],markSigns=[];const CENTRAL=/상동도서관|수주도서관|별빛마루도서관/;
 // 이름판 크기(2026-12-19 사용자): 시 직영이 아닌 만화도서관·해밀도서관은 작은도서관보다 조금만 크게
 const MIDLIB=/^(만화도서관|해밀도서관)$/;
